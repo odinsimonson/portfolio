@@ -1,11 +1,27 @@
 const $=id=>document.getElementById(id);
+// Projects, newest first. img files live in assets/img/.
 const P=[
- {id:'pixel-physics',name:'Pixel Physics',year:'2025',stack:'JavaScript, Canvas',pitch:'A falling-sand sandbox where every pixel is a particle with its own rules. Sand piles, water flows, and the whole thing runs in the browser.',hard:'Keeping tens of thousands of particles moving at 60 fps.',learned:'Cellular automata, update-order bugs, and why typed arrays are fast.'},
- {id:'physics-sim',name:'Physics Simulation',year:'2025',stack:'JavaScript',pitch:'Rigid bodies, springs and collisions written from scratch with no physics engine. You can throw things around and watch them settle.',hard:'Fast objects tunnelling straight through each other.',learned:'Integrators, collision response, and fixed timesteps.'},
- {id:'escanor-vs-mob',name:'Escanor vs Mob',year:'2026',stack:'Unity, C#',pitch:'An arena brawler in Unity: one overpowered hero against an endless mob that keeps getting bigger.',hard:'Hundreds of enemies on screen without frame drops.',learned:'Object pooling, steering AI, and game feel.'},
- {id:'redline',name:'Redline',year:'2026',stack:'(your stack)',pitch:'Sample paragraph for Redline. Say what it is, who it is for, and the one thing that makes it interesting.',hard:'Sample: the hardest problem you hit.',learned:'Sample: what you would tell another student.'},
- {id:'america-quest',name:'America Quest',year:'2025',stack:'(your stack)',pitch:'Sample paragraph for America Quest. Say what it is, who it is for, and the one thing that makes it interesting.',hard:'Sample: the hardest problem you hit.',learned:'Sample: what you would tell another student.'},
- {id:'elden-cube',name:'Elden Cube',year:'2026',stack:'(your stack)',pitch:'Sample paragraph for Elden Cube. Say what it is, who it is for, and the one thing that makes it interesting.',hard:'Sample: the hardest problem you hit.',learned:'Sample: what you would tell another student.'}
+ {id:'brain-vs-brawn',name:'Brain vs Brawn',year:'2026',date:'May 2026',kind:'1v1 fighting game',stack:'Unity, C#',
+  pitch:'A 1v1 online fighting game: Mob, a psychic who fights with his mind, against Escanor, a sun-powered brawler. Two players face off over the network in a ruined courtyard full of cover that breaks apart.',
+  built:['Movement, hitbox and hurtbox detection, health, damage, knockback, blocking, and round and UI systems','Two asymmetric fighters with their own move sets, with original 2D sprites, 3D models, VFX and SFX','Online play between two computers, breakable courtyard props, ragdolls and cinematic finishers'],
+  hard:'Making hits feel solid, especially over the network. Every connecting hit now freezes both fighters for a split second (hit stop), attacks blend into each other much faster, and the attacker sees and hears the hit instantly instead of waiting on the network.',
+  learned:'How fighting games create impact, and how to balance two very different characters by tuning move timing, stun and knockback through playtesting.',
+  img:[['bvb-1.jpg','Mob squares up to Escanor in the ruined courtyard'],['bvb-2.jpg','Mob in the arena, with his four abilities on the hotbar'],['bvb-3.jpg','A cinematic moment between the two fighters']]},
+ {id:'dewdrop-canyon',name:'Dewdrop Canyon',year:'2025',date:'Feb 2025',kind:'farming simulation',stack:'Unity, C#',
+  pitch:'A Stardew Valley-inspired farming game built around one loop: plant, grow, harvest, sell, and reinvest.',
+  built:['Movement and animation, crop growth, a shop, a day-night cycle and weather','Custom sprites and tools to support the full gameplay loop'],
+  hard:'Getting crop growth, the shop, the clock and the weather to work as one connected economy instead of separate features.',
+  learned:'How to design a game economy around a core loop, and how custom tools make content faster to add.'},
+ {id:'physics-sim',name:'2D Physics Simulation',year:'2024',date:'Mar 2024',kind:'teaching engine',stack:'Unity, C#',
+  pitch:'A real-time 2D physics engine built from the math up, with dozens of circles colliding and bouncing at once.',
+  built:['Circle-collision detection and response, implemented from textbooks and technical write-ups','Quadtrees and per-frame collision resolution that keep 50+ moving objects smooth'],
+  hard:'Performance. Checking every object against every other gets slow fast, so quadtrees limit the checks to objects that are near each other.',
+  learned:'The math behind collisions, and how to turn a textbook explanation into working code with feedback from a mentor.'},
+ {id:'countdown-timer',name:'School Period Countdown Timer',year:'2023',date:'Nov 2023',kind:'customizable app',stack:'HTML, CSS, JavaScript',
+  pitch:'A class timer with a live countdown to the end of each period that adapts to shortened and extended bell schedules.',
+  built:["A live countdown that follows the school's bell schedule, including shortened and extended days",'Threshold-based color alerts, including a warning at 10 minutes left'],
+  hard:'Handling every kind of bell schedule so the countdown is always right, whatever kind of day it is.',
+  learned:'Designing for a quick glance: the color tells you how much time is left before you read a single number.'}
 ];
 
 /* ---------- themes ---------- */
@@ -79,7 +95,7 @@ tip: click any underlined word. tab completes, ↑ ↓ for history.
 some commands are hidden.</span>`);},
   ls(){print(P.map(p=>`<span class="hi">${L('info '+p.id,p.id)}</span>${' '.repeat(16-p.id.length)}${p.year}  ${p.stack}`).join('\n')+`\n<span class="dim">click a name, or type info &lt;project&gt;</span>`);},
   info(a){const p=find(a);
-    if(!p)return print(a?`info: ${esc(a)}: no such project. try ${L('ls')}`:`usage: info &lt;project&gt;  (try ${L('info pixel-physics')})`,'err');
+    if(!p)return print(a?`info: ${esc(a)}: no such project. try ${L('ls')}`:`usage: info &lt;project&gt;  (try ${L('info brain-vs-brawn')})`,'err');
     print(`<span class="hi"># ${p.name}</span>  <span class="dim">${p.year} · ${p.stack}</span>
 ${p.pitch}
 <button class="tbtn go" data-open="${p.id}">[ take me there › ]</button>`);},
@@ -95,11 +111,14 @@ ${p.pitch}
     if(!THEMES[a])return print(`theme: no color called "${esc(a)}". type ${L('themes')} to see them all`,'err');
     applyTheme(a);print(`theme set to ${a}`,'dim');},
   themes(){print(`<span class="hi">${Object.keys(THEMES).length} colors</span> (click one)\n`+Object.keys(THEMES).map(k=>`<span class="lnk" style="color:${THEMES[k]}" data-cmd="theme ${k}">${k}</span>`).join('  ')+`\n<span class="dim">or ${L('theme random')}</span>`);},
-  about(){print(`<span class="hi">odin</span> · student · game dev · physics nerd
-I build games and simulations, mostly from scratch,
-because I want to know how every pixel moves.
-<span class="dim">(sample bio, swap in your own)</span>`);},
-  contact(){print(`email   you@example.com\ngithub  github.com/your-handle\n<span class="dim">(placeholders)</span>`);},
+  about(){print(`<span class="hi">Odin Simonson</span> · game dev · Henderson, NV
+Senior in the AP Academy at Coronado High School (class of 2027)
+and president of its Game Development &amp; Computer Science Club,
+where I teach weekly Unity and C# workshops. I build games and
+physics simulations, mostly in Unity, and I speak fluent French.
+<span class="dim">more: ${L('resume')} · ${L('ls')} · ${L('contact')}</span>`);},
+  contact(){print(`email   <a class="lnk" href="mailto:odinsimonson@gmail.com">odinsimonson@gmail.com</a>
+github  <a class="lnk" href="https://github.com/odinsimonson" target="_blank" rel="noopener">github.com/odinsimonson</a>`);},
   clear(){out.innerHTML='';},
   async brush(a){await ensureSandbox();if(!(a in MAT))return print('usage: brush &lt;sand|water|lava|rock|plant|eraser&gt;','err');brush=MAT[a];setChips();
     print(brush===0?'brush: eraser. hold the mouse in the sandbox to erase'
@@ -342,20 +361,22 @@ addEventListener('popstate',applyRoute);
 
 /* ---------- project page + skip the fun ---------- */
 let pageIdx=-1;
+// screenshot gallery: the first image large, the rest beside it
+const shots=p=>p.img?`<div class="shots">${p.img.map(([f,alt])=>`<figure><img src="${BASE}assets/img/${f}" alt="${alt}" loading="lazy"><figcaption>${alt}</figcaption></figure>`).join('')}</div>`:'';
 function openPage(id){
   const i=P.findIndex(p=>p.id===id); if(i<0)return; pageIdx=i; const p=P[i];
   const prev=P[(i+P.length-1)%P.length], next=P[(i+1)%P.length];
   $('ppath').textContent=`odin@portfolio: ~/projects/${p.id}`;
-  $('pbody').innerHTML=`<div class="dim">${p.year} · ${p.stack}</div><h1>${p.name}</h1>
-  <div class="clip">[ gameplay clip goes here ]</div>
+  $('pbody').innerHTML=`<div class="dim">${p.date} · ${p.kind} · ${p.stack}</div><h1>${p.name}</h1>
+  ${shots(p)}
   <p style="margin:0;max-width:62ch">${p.pitch}</p>
-  <div class="secs"><div><h2>## what I built</h2><p>${p.pitch.split('. ')[0]}.</p></div><div><h2>## hardest part</h2><p>${p.hard}</p></div><div><h2>## what I learned</h2><p>${p.learned}</p></div></div>
+  <div class="secs"><div><h2>## what I built</h2><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul></div><div><h2>## hardest part</h2><p>${p.hard}</p></div><div><h2>## what I learned</h2><p>${p.learned}</p></div></div>
   <div class="pnav"><button class="tbtn" data-open="${prev.id}">‹ ${prev.id}</button><button class="tbtn" data-open="${next.id}">${next.id} ›</button></div>`;
   $('page').hidden=false; $('pback').focus(); syncURL();
 }
 function closePage(){$('page').hidden=true;pageIdx=-1;syncURL();}
 $('pback').onclick=closePage;
-$('plist').innerHTML=P.map(p=>`<article><h2>${p.name}</h2><div class="meta">${p.year} · ${p.stack}</div><p>${p.pitch}</p><p><b>Hardest part:</b> ${p.hard}</p><p><b>What I learned:</b> ${p.learned}</p></article>`).join('');
+$('plist').innerHTML=P.map(p=>`<article><h2>${p.name}</h2><div class="meta">${p.date} · ${p.kind} · ${p.stack}</div>${p.img?`<img class="pimg" src="${BASE}assets/img/${p.img[0][0]}" alt="${p.img[0][1]}" loading="lazy">`:''}<p>${p.pitch}</p><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul><p><b>Hardest part:</b> ${p.hard}</p><p><b>What I learned:</b> ${p.learned}</p></article>`).join('');
 function closePlain(){$('plain').hidden=true;syncURL();}
 $('skip').onclick=()=>{$('plain').hidden=false;$('fun').focus();syncURL();};
 $('fun').onclick=closePlain;
@@ -383,7 +404,7 @@ function closeView(){document.body.classList.remove('open');hideT=setTimeout(()=
 function openSandbox(){openView('sandbox');}
 $('wclose').onclick=()=>exec('exit');
 $('rclose').onclick=()=>exec('exit');
-$('rproj').innerHTML=P.map(p=>`<div><div class="rrow"><b>${p.name}</b><span class="dim">${p.year} · ${p.stack}</span></div><div>${p.pitch.split('. ')[0]}.</div></div>`).join('');
+$('rproj').innerHTML=P.map(p=>`<div><div class="rrow"><b>${p.name} <span class="dim">(${p.kind}; ${p.stack})</span></b><span class="dim">${p.date}</span></div><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul></div>`).join('');
 function setGrav(v){
   const was=grav; grav=v; world.classList.toggle('flipped',v<0);
   if(v===0&&was!==0&&worldReady) // particles keep a bit of their fall and start drifting, like the crates
@@ -781,7 +802,7 @@ const startRoute=applyRoute();
 const known=startRoute===''||currentPath()===startRoute;
 if(!known){try{history.replaceState(null,'',BASE);}catch(e){}}
 (async()=>{
-  const boot=['ODIN-BIOS v2.6 · memory check 640K ok','mounting /projects ........ 6 found','loading personality.dll ... ok','mounting /sandbox ......... ready',''];
+  const boot=['ODIN-BIOS v2.6 · memory check 640K ok',`mounting /projects ........ ${P.length} found`,'loading personality.dll ... ok','mounting /sandbox ......... ready',''];
   for(const l of boot){print(l,'dim');await sleep(200);}
   print(`<span class="hi">   ___  ___ ___ _  _
   / _ \\|   \\_ _| \\| |
