@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 // Projects, newest first. img files live in assets/img/.
 const P=[
- {id:'octominer',name:'Octominer',year:'2026',date:'Oct – Dec 2026',kind:'image-to-3D AI workstation',stack:'Linux, Python, PyTorch, CUDA, WebGL',
+ {id:'octominer',name:'Octominer',rich:true,year:'2026',date:'Oct – Dec 2026',kind:'image-to-3D AI workstation',stack:'Linux, Python, PyTorch, CUDA, WebGL',
   pitch:"Our school was donated crypto-mining rigs, and I led a club project to turn one into an AI workstation that turns a single illustration into a 3D model. It runs Tencent's pretrained Hunyuan3D models on five RTX 3070 Ti cards, each with only 8 GB of memory, on a 2-core CPU with 16 GB of RAM.",
   built:['Split the 3D shape model across two GPUs so it fits in 8 GB cards (peaks of about 5.2 GB and 3.1 GB), with a separate painting phase spread over up to three cards',
    'A web studio for uploading a reference, watching progress, orbiting the result in 3D and downloading the model, with 200,000-triangle exports, 4K color textures and temperature and fan safety checks',
@@ -10,7 +10,7 @@ const P=[
   hard:'Generation jobs kept dying, and it looked like the GPUs were out of memory. The real cause was the 10 GB system-memory limit on the worker: the AI models, texture finishing and normal baking were all holding memory at once. Handing each stage off to a fresh process and avoiding big texture copies let a full maximum-quality run finish with zero out-of-memory kills, without lowering quality or raising the limit.',
   learned:"More GPUs don't automatically mean more speed. Two cards were actually slightly slower than one on these mining-board links, so I split the model only where it had to fit. And a falling training-loss curve is only a guess: some candidates looked better on paper but made worse models, so I kept the original. I built it with AI coding assistance, and my part was the integration, experiment design, systems work, testing and demos.",
   img:[['octo-arch.svg','How a job moves through the workstation, from reference image to shape, paint, finishing and export'],['octo-gpus.jpg','Peak GPU memory during one run: every phase fits under the 8 GB per-card limit'],['octo-memory.jpg','The fixed pipeline finishing a maximum-quality job under the 10 GB memory cap with zero crashes']]},
- {id:'brain-vs-brawn',name:'Brain vs Brawn',year:'2026',date:'May 2026',kind:'1v1 fighting game',stack:'Unity, C#',
+ {id:'brain-vs-brawn',name:'Brain vs Brawn',rich:true,year:'2026',date:'May 2026',kind:'1v1 fighting game',stack:'Unity, C#',
   pitch:'A 1v1 online fighting game: Mob, a psychic who fights with his mind, against Escanor, a sun-powered brawler. Two players face off over the network in a ruined courtyard full of cover that breaks apart.',
   built:['Movement, hitbox and hurtbox detection, health, damage, knockback, blocking, and round and UI systems','Two asymmetric fighters with their own move sets, with original 2D sprites, 3D models, VFX and SFX','Online play between two computers, breakable courtyard props, ragdolls and cinematic finishers'],
   hard:'Making hits feel solid, especially over the network. Every connecting hit now freezes both fighters for a split second (hit stop), attacks blend into each other much faster, and the attacker sees and hears the hit instantly instead of waiting on the network.',
@@ -358,7 +358,7 @@ function routeFromURL(){
 function applyRoute(){
   const r=routeFromURL(); routing=true;
   try{
-    $('page').hidden=true; pageIdx=-1; $('plain').hidden=true;
+    if(typeof stopRich==='function')stopRich(); $('page').hidden=true; pageIdx=-1; $('plain').hidden=true;
     if(r==='sandbox'||r==='resume'){if(view()!==r)openView(r);} else if(view())closeView();
     if(r.startsWith('projects/'))openPage(r.slice(9));
     else if(r==='simple')$('plain').hidden=false;
@@ -372,18 +372,36 @@ addEventListener('popstate',applyRoute);
 let pageIdx=-1;
 // screenshot gallery: the first image large, the rest beside it
 const shots=p=>p.img?`<div class="shots">${p.img.map(([f,alt])=>`<figure><img src="${BASE}assets/img/${f}" alt="${alt}" loading="lazy"><figcaption>${alt}</figcaption></figure>`).join('')}</div>`:'';
+// Projects with rich:true get an interactive page from assets/rich/<id>.js (loaded on first open).
+// Each module registers RICH[id]=(root,{BASE,p})=>dispose, and dispose stops its loops and sounds.
+var richOff=null, richLoads={};
+function loadAsset(tag,attrs){return new Promise((ok,no)=>{const e=document.createElement(tag);Object.assign(e,attrs);e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
+function loadRich(id){
+  const v='?v=3';
+  richLoads.kit=richLoads.kit||Promise.all([loadAsset('link',{rel:'stylesheet',href:BASE+'assets/rich/rich.css'+v}),loadAsset('script',{src:BASE+'assets/rich/kit.js'+v})]);
+  return richLoads[id]=richLoads[id]||richLoads.kit.then(()=>loadAsset('script',{src:`${BASE}assets/rich/${id}.js${v}`})).then(()=>window.RICH[id]);
+}
+function stopRich(){if(richOff){try{richOff();}catch(e){}richOff=null;}}
 function openPage(id){
-  const i=P.findIndex(p=>p.id===id); if(i<0)return; pageIdx=i; const p=P[i];
+  const i=P.findIndex(p=>p.id===id); if(i<0)return; stopRich(); pageIdx=i; const p=P[i];
   const prev=P[(i+P.length-1)%P.length], next=P[(i+1)%P.length];
   $('ppath').textContent=`odin@portfolio: ~/projects/${p.id}`;
-  $('pbody').innerHTML=`<div class="dim">${p.date} · ${p.kind} · ${p.stack}</div><h1>${p.name}</h1>
-  ${shots(p)}
-  <p style="margin:0;max-width:62ch">${p.pitch}</p>
-  <div class="secs"><div><h2>## what I built</h2><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul></div><div><h2>## hardest part</h2><p>${p.hard}</p></div><div><h2>## what I learned</h2><p>${p.learned}</p></div></div>
-  <div class="pnav"><button class="tbtn" data-open="${prev.id}">‹ ${prev.id}</button><button class="tbtn" data-open="${next.id}">${next.id} ›</button></div>`;
-  $('page').hidden=false; $('pback').focus(); syncURL();
+  const story=`<div class="secs"><div><h2>## what I built</h2><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul></div><div><h2>## hardest part</h2><p>${p.hard}</p></div><div><h2>## what I learned</h2><p>${p.learned}</p></div></div>`;
+  const nav=`<div class="pnav"><button class="tbtn" data-open="${prev.id}">‹ ${prev.id}</button><button class="tbtn" data-open="${next.id}">${next.id} ›</button></div>`;
+  $('pbody').classList.toggle('wide',!!p.rich);
+  if(p.rich){
+    $('pbody').innerHTML=`<div class="dim">${p.date} · ${p.kind} · ${p.stack}</div><h1>${p.name}</h1>
+    <p class="lede">${p.pitch}</p><div id="rich" class="rich"><div class="rload">loading the fun stuff<span class="cur">_</span></div></div>
+    <h2 class="rstory">## the full story</h2>${story}${nav}`;
+    loadRich(p.id).then(mount=>{if(pageIdx!==i||!$('rich'))return; const root=$('rich'); root.innerHTML=''; richOff=mount(root,{BASE,p});})
+      .catch(()=>{if(pageIdx===i&&$('rich'))$('rich').innerHTML=shots(p);});
+  }else{
+    $('pbody').innerHTML=`<div class="dim">${p.date} · ${p.kind} · ${p.stack}</div><h1>${p.name}</h1>
+    ${shots(p)}<p style="margin:0;max-width:62ch">${p.pitch}</p>${story}${nav}`;
+  }
+  $('page').hidden=false; $('page').querySelector('.pin').scrollTop=0; $('pback').focus(); syncURL();
 }
-function closePage(){$('page').hidden=true;pageIdx=-1;syncURL();}
+function closePage(){stopRich();$('page').hidden=true;pageIdx=-1;syncURL();}
 $('pback').onclick=closePage;
 $('plist').innerHTML=P.map(p=>`<article><h2>${p.name}</h2><div class="meta">${p.date} · ${p.kind} · ${p.stack}</div>${p.img?`<img class="pimg" src="${BASE}assets/img/${p.img[0][0]}" alt="${p.img[0][1]}" loading="lazy">`:''}<p>${p.pitch}</p><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul><p><b>Hardest part:</b> ${p.hard}</p><p><b>What I learned:</b> ${p.learned}</p></article>`).join('');
 function closePlain(){$('plain').hidden=true;syncURL();}
@@ -396,8 +414,9 @@ $('pmode').onclick=()=>{plainEl.classList.toggle('light');syncPmode();
   try{localStorage.setItem('odin-plain',plainEl.classList.contains('light')?'light':'dark');}catch(e){}};
 syncPmode();
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'){if(!$('page').hidden)closePage();else if(!$('plain').hidden)closePlain();}
-  if(!$('page').hidden&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&document.activeElement!==cmd){
+  if(e.key==='Escape'){if(document.querySelector('.rlight'))return; if(!$('page').hidden)closePage();else if(!$('plain').hidden)closePlain();}
+  const ae=document.activeElement;
+  if(!$('page').hidden&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&ae!==cmd&&!(ae&&ae.closest&&ae.closest('#rich'))&&!document.querySelector('.rlight')){
     openPage(P[(pageIdx+(e.key==='ArrowRight'?1:P.length-1))%P.length].id);}
 });
 

@@ -138,3 +138,11 @@ pre{margin:0;font:inherit;line-height:1}
   body.open #left{flex-basis:56%}
   body.open #term{box-shadow:inset 0 2px 0 var(--dim)}
 }
+/* interactive project pages: the rest of their styles load with them from assets/rich/rich.css */
+.pin .col.wide{max-width:1120px}
+.lede{margin:0;max-width:68ch;font-size:23px;color:var(--hi)}
+.rich{display:grid;gap:34px;min-height:200px}
+.rload{border:1px dashed var(--dim);padding:40px;text-align:center;color:var(--dim)}
+.rload .cur{animation:blink 1s steps(1) infinite}
+.rstory{margin:8px 0 0;font:400 26px var(--mono);color:var(--hi)}
+@keyframes blink{50%{opacity:0}}
