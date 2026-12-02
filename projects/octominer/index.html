@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Octominer · Odin Simonson</title>
+<meta name="description" content="Odin Simonson: student, game developer and physics nerd. A retro terminal portfolio with a falling-sand sandbox, projects and resume.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Octominer · Odin Simonson">
+<meta property="og:description" content="Game dev, simulations and a falling-sand sandbox you can play with.">
+<meta property="og:url" content="https://odinsimonson.com/projects/octominer/">
+<meta name="theme-color" content="#140d04">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Silkscreen:wght@700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <div id="left">
+  <section id="world" aria-label="Sandbox">
+    <canvas id="sand"></canvas>
+    <canvas id="glow"></canvas>
+    <div class="wtop"><span><b>~/sandbox</b></span><button class="tbtn" id="wclose">[ × close sandbox ]</button></div>
+    <div id="crates"></div>
+    <div class="whint">click a crate to see the project · drag &amp; throw them · hold to pour · right-click to erase</div>
+  </section>
+  <section id="resume" aria-label="Resume" hidden>
+    <div class="tbar"><span>odin@portfolio: ~/resume.txt</span><button class="tbtn" id="rclose">[ × close resume ]</button></div>
+    <div class="rin"><div class="rcol">
+      <div><div class="dim">game dev · simulations · student</div><h1>ODIN SIMONSON</h1><div class="dim">Henderson, NV · <a class="lnk" href="mailto:odinsimonson@gmail.com">odinsimonson@gmail.com</a> · <a class="lnk" href="https://github.com/odinsimonson" target="_blank" rel="noopener">github.com/odinsimonson</a></div></div>
+      <div class="rsec"><h2>## education</h2>
+        <div class="rrow"><b>Coronado High School</b><span class="dim">Aug 2023 – present · graduating May 2027</span></div>
+        <p>Academy of Advanced Placement (AP Academy), admitted through middle-school exams and recommendations</p>
+        <ul><li>GPA: 3.6 unweighted / 4.55 weighted</li>
+          <li>Honors: Seal of Biliteracy (French), STEM Seal, STEAM Seal, Advanced Computer Science CTE, Student of the Month</li>
+          <li>Coursework: AP Computer Science Principles, AP Calculus, AP Physics, AP U.S. History, AP World History, AP English, AP Government, AP Human Geography, AP French Language &amp; Culture; dual-enrollment Pre-Calculus (MATH 126 &amp; 127); Honors Algebra II, Geometry, Biology and Chemistry</li>
+          <li>Activities: Game Development &amp; Computer Science Club, Key Club</li></ul></div>
+      <div class="rsec"><h2>## experience</h2>
+        <div class="rrow"><b>Aim Games LLC <span class="dim">· QA &amp; Game Design Intern</span></b><span class="dim">Jun – Jul 2026</span></div>
+        <ul><li>Analyzed 30+ competing casino-style mobile games (blackjack, solitaire, slots), comparing core features, monetization and user flows to help set QA standards and find improvements for Cash-Out Club</li>
+          <li>Researched and categorized about 200 mobile apps by monetization model, then built Asana workflows and QA trackers the team used to organize findings, assign testing and prioritize issues</li>
+          <li>Built workflows that cut repetitive manual steps in website testing, and reviewed legal and compliance language across cashoutclub.com for inconsistencies</li></ul>
+        <div class="rrow"><b>Game Development &amp; Computer Science Club <span class="dim">· President</span></b><span class="dim">Aug 2023 – present</span></div>
+        <ul><li>Lead weekly Unity and C# workshops on scripting game mechanics, debugging, and turning ideas into playable builds</li>
+          <li>Mentor members one-on-one in programming, VFX and game design, from first concept to working prototype</li>
+          <li>Build the technical curriculum and organize workshops and events with the club's leadership</li></ul></div>
+      <div class="rsec"><h2>## projects</h2><div id="rproj" style="display:grid;gap:10px"></div></div>
+      <div class="rsec"><h2>## skills</h2>
+        <div class="rrow"><span>programming &amp; game dev</span><span class="hi">C#, JavaScript, HTML/CSS · Unity, Shader Graph, VFX Graph · Blender · Git/GitHub</span></div>
+        <div class="rrow"><span>specialties</span><span class="hi">gameplay systems, 2D physics, collision detection, performance optimization</span></div>
+        <div class="rrow"><span>QA</span><span class="hi">functional and gameplay testing, test cases, bug tracking, competitive analysis, browser automation, Asana</span></div>
+        <div class="rrow"><span>languages</span><span class="hi">English (native), French (fluent)</span></div>
+        <div class="rrow"><span>interests</span><span class="hi">game design, digital illustration, character modeling &amp; animation, game physics</span></div></div>
+    </div></div>
+  </section>
+  </div>
+  <section id="term">
+    <div class="tbar"><span>odin@portfolio: ~ — tty1</span><button class="tbtn simple" id="skip">Simple Mode<small>skip the fun</small></button></div>
+    <div id="scr"><div id="out"></div><label class="row" id="prompt" hidden><span>odin@portfolio:~$</span><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Command"></label></div>
+    <div class="chips" id="chips"></div>
+  </section>
+</div>
+
+<div class="page" id="page" hidden>
+  <div class="tbar"><span id="ppath">~/projects</span><button class="tbtn" id="pback">[ esc ] back</button></div>
+  <div class="pin"><div class="col" id="pbody"></div></div>
+</div>
+
+<div class="plain" id="plain" hidden>
+  <div class="col">
+    <div class="ptop"><button id="fun">← Back to the fun</button><button id="pmode">☀ Light mode</button></div>
+    <h1>Odin Simonson</h1>
+    <p class="lead">Game developer and senior in the AP Academy at Coronado High School in Henderson, NV (class of 2027). I'm president of the school's Game Development &amp; Computer Science Club, I build games and physics simulations in Unity and C#, and I speak fluent French.</p>
+    <div id="plist" style="display:grid;gap:22px"></div>
+    <article><h2>Experience</h2>
+      <p><b>QA &amp; Game Design Intern, Aim Games LLC</b> (Jun – Jul 2026). Analyzed 30+ competing mobile games and about 200 apps to set QA standards, and built the testing workflows and trackers the team used.</p>
+      <p><b>President, Game Development &amp; Computer Science Club</b> (Aug 2023 – present). Lead weekly Unity and C# workshops and mentor members from first idea to playable build.</p></article>
+    <article><h2>Contact</h2><p><a href="mailto:odinsimonson@gmail.com">odinsimonson@gmail.com</a> · <a href="https://github.com/odinsimonson" target="_blank" rel="noopener">github.com/odinsimonson</a></p></article>
+  </div>
+</div>
+<noscript><div style="padding:24px;font:16px/1.5 system-ui,sans-serif;color:#ffe2a0;background:#140d04">This portfolio is interactive and needs JavaScript. Odin Simonson: student, game developer and physics nerd.</div></noscript>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
