@@ -55,7 +55,7 @@ const FIGHTERS={
         {id:'lh1',k:'—',n:'Light hit 1',seq:[{a:'Light Hit 1'}],d:"M1s alternate between his two light flinches."},
         {id:'lh2',k:'—',n:'Light hit 2',seq:[{a:'Light Hit 2'}],d:"The other light flinch."},
         {id:'hh',k:'—',n:'Heavy hit',seq:[{a:'Heavy Hit'}],d:"For the dash strike and anything that does 8 or more."}]]]},
-  esc:{name:'Escanor',sub:'the sun',c:'#ffab3d',glb:'escanor.glb?v=2',fade:{m1:.06,mv:.06,blockIn:.05,blockOut:.08},
+  esc:{name:'Escanor',sub:'the sun',c:'#ffab3d',glb:'escanor.glb?v=3',fade:{m1:.06,mv:.06,blockIn:.05,blockOut:.08},
     blurb:"1.15× Mob's size and slower, but every hit is huge. Meteor landings, a charge you steer, and a sky that walks through the day as the match goes on.",
     keys:`<kbd>W A S D</kbd> walk <kbd>click</kbd> or <kbd>J</kbd> strike (keep pressing for the full string) <kbd>Space</kbd> jump, or hold it for the 5th-hit slam <kbd>1</kbd> hold to aim Lion's Toss, let go to land it (hold Space for the power bomb) <kbd>2</kbd> Judgement March <kbd>3</kbd> Doom Dive (all three slams) <kbd>4</kbd> Kneel <kbd>F</kbd> hold for Pride Guard <kbd>Q</kbd> dash strike <kbd>G</kbd> The One`,
     // CC BY 4.0: credit the author, link the source and license, and say what changed
@@ -264,12 +264,14 @@ function rigOf(mv){
       if(layers[0])layers[0].w0=layers[0].w1=1; main.a.setEffectiveWeight(1); main.a.paused=false; main.a.time=f*main.a.getClip().duration*(main.loop?.999:1);},
     rate(r){mixer.timeScale=r;},
     // where the body is across the clip playing now (sampled over its whole loop, since idles sway), from its
-    // bones (skipping any named in `skip`), in the model's own coordinates, which is what camera-target uses
+    // bones (skipping any named in `skip`), in the model's own coordinates, which is what camera-target uses.
+    // Measured in the target's local space: auto-rotate spins the whole scene, so world positions depend on
+    // how far it has turned (measuring in world space made the framing drift further with every swap).
     body(skip){if(!main)return null; const T=sc.target, V=T.position.constructor, lo=new V(1e9,1e9,1e9), hi=new V(-1e9,-1e9,-1e9), sum=new V(), p=new V(), a=main.a, d=a.getClip().duration, t0=a.time; let n=0;
-      for(let k=0;k<8;k++){a.time=d*k/8; mixer.update(0);
-        sc.traverse(o=>{if(o.isBone&&!skip.has(o.name)){o.getWorldPosition(p); lo.min(p); hi.max(p); sum.add(p); n++;}});}
+      for(let k=0;k<8;k++){a.time=d*k/8; mixer.update(0); T.updateWorldMatrix(true,false);
+        sc.traverse(o=>{if(o.isBone&&!skip.has(o.name)){o.getWorldPosition(p); T.worldToLocal(p); lo.min(p); hi.max(p); sum.add(p); n++;}});}
       a.time=t0; mixer.update(0);
-      if(!n)return null; sum.multiplyScalar(1/n); return {x:sum.x-T.position.x,y:(lo.y+hi.y)/2-T.position.y,z:sum.z-T.position.z,h:hi.y-lo.y};},
+      if(!n)return null; sum.multiplyScalar(1/n); return {x:sum.x,y:(lo.y+hi.y)/2,z:sum.z,h:hi.y-lo.y};},
     clear(){mixer.stopAllAction(); layers=[]; main=null;}
   };
   return R;
