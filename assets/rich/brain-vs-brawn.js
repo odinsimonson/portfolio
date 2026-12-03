@@ -237,6 +237,10 @@ function rigOf(mv){
   const sym=Object.getOwnPropertySymbols(mv).find(s=>s.description==='scene'), sc=sym&&mv[sym];
   if(!sc||!sc.mixer||!sc.animationsByName)return null;
   const mixer=sc.mixer, clips=sc.animationsByName, pool=new Map(); let layers=[], main=null;
+  // the mixer outlives each model and caches its bone links by name. Both fighters have bones called "Bone",
+  // "Clavicle_L" and so on, so after a switch those tracks kept driving the previous fighter's (now invisible)
+  // skeleton. Forget every cached link so this model's tracks bind to its own bones.
+  mixer.stopAllAction(); mixer.uncacheRoot(mixer.getRoot());
   // model-viewer pauses its whole clock when any one-shot clip finishes (it expects to be playing just one);
   // here a finished clip simply holds its last frame, so the clock keeps running
   const ps=Object.getOwnPropertySymbols(mv).find(s=>s.description==='paused');
@@ -259,6 +263,13 @@ function rigOf(mv){
     seek(f){if(!main)return; layers.forEach(l=>{if(l.a!==main.a)l.a.stop();}); layers=layers.filter(l=>l.a===main.a);
       if(layers[0])layers[0].w0=layers[0].w1=1; main.a.setEffectiveWeight(1); main.a.paused=false; main.a.time=f*main.a.getClip().duration*(main.loop?.999:1);},
     rate(r){mixer.timeScale=r;},
+    // where the body is across the clip playing now (sampled over its whole loop, since idles sway), from its
+    // bones (skipping any named in `skip`), in the model's own coordinates, which is what camera-target uses
+    body(skip){if(!main)return null; const T=sc.target, V=T.position.constructor, lo=new V(1e9,1e9,1e9), hi=new V(-1e9,-1e9,-1e9), sum=new V(), p=new V(), a=main.a, d=a.getClip().duration, t0=a.time; let n=0;
+      for(let k=0;k<8;k++){a.time=d*k/8; mixer.update(0);
+        sc.traverse(o=>{if(o.isBone&&!skip.has(o.name)){o.getWorldPosition(p); lo.min(p); hi.max(p); sum.add(p); n++;}});}
+      a.time=t0; mixer.update(0);
+      if(!n)return null; sum.multiplyScalar(1/n); return {x:sum.x-T.position.x,y:(lo.y+hi.y)/2-T.position.y,z:sum.z-T.position.z,h:hi.y-lo.y};},
     clear(){mixer.stopAllAction(); layers=[]; main=null;}
   };
   return R;
@@ -408,6 +419,12 @@ function fighterSelect(S,el,A){
       rig=rigOf(mv);
       if(!rig){msg.hidden=false; msg.textContent='This browser could not play the animations.'; return;}
       msg.hidden=true; rig.clear(); act=null; base='Idle'; clip('Idle',0); rig.rate(paused?0:user);
+      // model-viewer frames a model from its unanimated rest pose. Escanor's (axe included) sits off to one side,
+      // so the camera orbited a point beside him. Frame both fighters on their idle pose instead, at the same
+      // distance-to-height ratio.
+      const b=rig.body(new Set(['Rhitta']));
+      if(b&&b.h>0){const o=mv.getCameraOrbit(); mv.minCameraOrbit=`auto auto ${b.h*1.2}m`; mv.maxCameraOrbit=`auto auto ${b.h*6}m`;
+        mv.cameraTarget=`${b.x}m ${b.y}m ${b.z}m`; mv.cameraOrbit=`${o.theta}rad ${o.phi}rad ${b.h*2.75}m`; mv.jumpCameraToGoal();}
       paint(); if(pending){const p=pending; pending=null; p();}});
     S.on(mv,'error',()=>{msg.hidden=false;msg.textContent='The 3D model could not load here.';});
     box.prepend(mv); load();
