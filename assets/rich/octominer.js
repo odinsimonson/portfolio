@@ -160,6 +160,7 @@ function rig(S,el){
   const END=22;
   let t0=0,running=false,ph=-1,booting=0,fanS=null,soundOn=true;
   const fanSound=()=>{if(!soundOn)return null; if(!fanS)fanS=K.sfx.fan(); return fanS;};
+  const fanOff=()=>{if(fanS){fanS.stop(); fanS=null;}};
   const setGpu=(i,mib,boot)=>{const c=cards[i],v=c.querySelector('.vram'),f=c.querySelector('.fan svg');
     v.querySelector('i').style.height=(mib/GB*100)+'%'; v.querySelector('b').textContent=boot?'booting':mib?K.fmt(mib)+' MiB':'idle';
     c.classList.toggle('busy',mib>0||boot); f.style.animation=boot?'spin .25s linear infinite':mib?`spin ${(1.2-mib/GB*.9).toFixed(2)}s linear infinite`:'spin 6s linear infinite';};
@@ -167,25 +168,26 @@ function rig(S,el){
   const apply=(k,quiet)=>{ph=k; const p=PH[k]; p.gpu.forEach((m,i)=>setGpu(i,m)); cpu.style.width=p.cpu+'%'; ram.style.width=p.ram+'%'; msg.textContent=p.m;
     stepn.textContent=`stage ${k+1} / ${PH.length}`;
     steps.forEach((s,i)=>{s.classList.toggle('on',i===p.step);s.classList.toggle('done',i<p.step);});
-    const f=fanSound(); if(f)f.set(Math.min(1,.12+load(p)),1.4);
+    if(k===PH.length-1)fanOff(); // done: the rig goes quiet
+    else{const f=fanSound(); if(f)f.set(Math.min(1,.12+load(p)),1.4);}
     if(!quiet)K.sfx.blip(300+k*90,.07,.06,'triangle');};
   // the cards boot: every fan spins flat out for a moment, then settles (like a real rig powering on)
   const boot=()=>{booting=1.3; cards.forEach((_,i)=>setGpu(i,0,true)); const f=fanSound(); if(f)f.set(1,.5); msg.textContent='Powering on: every fan spins flat out for a moment, then settles.';};
-  const reset=()=>{running=false;ph=-1;cards.forEach((_,i)=>setGpu(i,0));steps.forEach(s=>s.className='');cpu.style.width=ram.style.width='0';stepn.textContent=`stage 0 / ${PH.length}`;if(fanS)fanS.set(0,1.2);};
+  const reset=()=>{running=false;ph=-1;cards.forEach((_,i)=>setGpu(i,0));steps.forEach(s=>s.className='');cpu.style.width=ram.style.width='0';stepn.textContent=`stage 0 / ${PH.length}`;if(fanS){fanS.stop();fanS=null;}};
   const stopRun=()=>{running=false;btn.textContent='▶ run the whole job';};
   reset();
-  btn.onclick=()=>{if(running){stopRun();return;} running=true;ph=-1;btn.textContent='❚❚ stop';boot();t0=performance.now()+booting*1000;};
+  btn.onclick=()=>{if(running){stopRun(); fanOff(); return;} running=true;ph=-1;btn.textContent='❚❚ stop';boot();t0=performance.now()+booting*1000;};
   const go=k=>{stopRun(); if(ph<0&&k>=0&&!booting){boot(); S.timeout(()=>{booting=0;apply(Math.max(0,Math.min(PH.length-1,k)));},1300); return;} if(k<0){reset();msg.textContent='Back to the start. Press next stage or run.';return;} apply(Math.min(PH.length-1,k));};
   el.querySelector('#next').onclick=()=>go(ph+1);
   el.querySelector('#prev').onclick=()=>go(ph-1);
   steps.forEach(s=>s.onclick=()=>go(+s.dataset.st));
-  sndB.onclick=()=>{soundOn=!soundOn; sndB.textContent=soundOn?'🔊 fan sound on':'🔇 fan sound off'; if(!soundOn&&fanS){fanS.stop();fanS=null;} else if(soundOn&&ph>=0){const f=fanSound(); if(f)f.set(Math.min(1,.12+load(PH[ph])),.8);}};
+  sndB.onclick=()=>{soundOn=!soundOn; sndB.textContent=soundOn?'🔊 fan sound on':'🔇 fan sound off'; if(!soundOn&&fanS){fanS.stop();fanS=null;} else if(soundOn&&ph>=0&&ph<PH.length-1){const f=fanSound(); if(f)f.set(Math.min(1,.12+load(PH[ph])),.8);}};
   S.add(()=>{if(fanS)fanS.stop();});
   S.loop(el,(dt,now)=>{
     if(booting>0){booting-=dt; if(booting<=0&&!running&&ph<0){booting=0;} if(booting>0)return; booting=0;}
     if(!running)return; const t=(now-t0)/1000; if(t<0)return;
     let k=PH.length-1; while(k>0&&PH[k].t>t)k--; if(k!==ph)apply(k);
-    if(t>END){stopRun(); btn.textContent='↻ run it again'; if(fanS)fanS.set(.05,2);}});
+    if(t>END){stopRun(); btn.textContent='↻ run it again'; if(fanS){fanS.stop();fanS=null;}}});
 }
 
 /* ---------- 2. split the model (toy model calibrated to the measured split) ---------- */
@@ -196,14 +198,16 @@ function split(S,el){
   let one=false;
   const bar=(h,mib)=>{const over=mib>GB; h.classList.toggle('over',over); h.querySelector('i').style.width=Math.min(100,mib/(GB*1.1)*100)+'%'; h.querySelector('em').style.left=(100/1.1)+'%';
     h.querySelector('b').textContent=mib?`${K.fmt(mib)} / 8,192 MiB${over?' · OUT OF MEMORY':''}`:'unused'; return over;};
-  const draw=()=>{const k=one?21:+rng.value; el.querySelector('#cutv').textContent=one?'all 21 (one card)':`${k} · GPU 1 gets ${21-k}`;
-    blocks.forEach((b,i)=>b.classList.toggle('g1',!one&&i>=k));
-    const g0=one?B0+B1+21*W:B0+k*W, g1=one?0:B1+(21-k)*W;
+  // all 21 layers on one card (slider at either end, or the button) also puts the parts that always load on that card
+  const draw=()=>{const k=one?21:+rng.value, solo=k===21||k===0;
+    el.querySelector('#cutv').textContent=k===21?'all 21 · GPU 1 unused':k===0?'none · all 21 on GPU 1':`${k} · GPU 1 gets ${21-k}`;
+    blocks.forEach((b,i)=>b.classList.toggle('g1',i>=k));
+    const full=B0+B1+21*W, g0=k===21?full:k===0?0:B0+k*W, g1=k===0?full:k===21?0:B1+(21-k)*W;
     const o=bar(h0,g0)|bar(h1,g1);
-    oom.textContent=o?'💥 Out of memory (an "OOM" error): this card can\'t hold that many layers. 8 GB isn\'t enough.':(k===17&&!one?'✓ This is my real split.':'');
+    oom.textContent=o?(solo?`💥 Out of memory (an "OOM" error): all 21 layers plus the parts that always load need ${K.fmt(full)} MiB, more than one 8 GB card holds.`:'💥 Out of memory (an "OOM" error): this card can\'t hold that many layers. 8 GB isn\'t enough.'):(k===17?'✓ This is my real split.':'');
     if(o){h0.parentElement.classList.remove('shake');void h0.offsetWidth;h0.parentElement.classList.add('shake');K.sfx.blip(120,.25,.12,'sawtooth');}};
   rng.oninput=()=>{one=false;draw();};
-  el.querySelector('#one').onclick=()=>{one=true;draw();};
+  el.querySelector('#one').onclick=()=>{one=true;rng.value=21;draw();};
   el.querySelector('#real').onclick=()=>{one=false;rng.value=17;draw();};
   draw();
 }
@@ -221,7 +225,7 @@ function race(S,el){
     fill('#l1',s1/GOAL,`${s1.toFixed(1)} examples`); fill('#l2',s2/GOAL,`${s2.toFixed(1)} examples`);
     if(s1>=GOAL)el.querySelector('#r1').textContent='3.00 /s';
     if(s2>=GOAL){el.querySelector('#r2').textContent='2.82 /s'; on=false; const real=R2/R1, gs=+g.value;
-      v.textContent=`Two cards were ${real.toFixed(2)}× as fast: about 6% slower. ${Math.abs(gs-real)<.1?'You nailed it.':gs>real?`You guessed ${gs.toFixed(2)}×. Most people do.`:`You guessed ${gs.toFixed(2)}×: even more pessimistic than reality!`}`;
+      v.textContent=`Two cards were ${real.toFixed(2)}× as fast: about 6% slower. ${Math.abs(gs-real)<.1?'You nailed it.':gs>real?`You guessed ${gs.toFixed(2)}×. Most people guess higher too.`:`You guessed ${gs.toFixed(2)}×: even more pessimistic than reality!`}`;
       el.querySelector('#why').hidden=false; K.sfx.blip(220,.2,.1,'triangle');}});
 }
 
@@ -268,7 +272,7 @@ function memsim(S,el){
 function viewer(S,el,A){
   const box=el.querySelector('#mvo'),msg=box.querySelector('.mvmsg'),gaps=el.querySelector('#gaps'),pairsEl=el.querySelector('#pairs');
   const lL=box.querySelector('.cmp-l'),lR=box.querySelector('.cmp-r'),hd=box.querySelector('.cmp-h'),sweepB=el.querySelector('#sweep');
-  let set=SETS[0],pair=['baseline','kept'],mvA=null,mvB=null,split=50,sweeping=false,sweepT=0,syncing=false;
+  let set=SETS[0],pair=['baseline','kept'],mvA=null,mvB=null,lead=null,split=50,sweeping=false,sweepT=0,syncing=false;
   const pairs=s=>{const p=[]; if(s.v.includes('baseline')&&s.v.includes('kept'))p.push(['baseline','kept']); if(s.v.includes('reference')){if(s.v.includes('baseline'))p.push(['baseline','reference']); if(s.v.includes('kept'))p.push(['kept','reference']);} return p;};
   const drawPairs=()=>{const ps=pairs(set); if(!ps.some(p=>p[0]===pair[0]&&p[1]===pair[1]))pair=ps[0];
     pairsEl.innerHTML=ps.map(p=>`<button class="tbtn${p[0]===pair[0]&&p[1]===pair[1]?' on':''}" data-p="${p.join(',')}">${NAME[p[0]]} ↔ ${NAME[p[1]]}</button>`).join('');
@@ -277,12 +281,13 @@ function viewer(S,el,A){
     gaps.innerHTML=`<div class="row"><span>base model</span><div class="hbar"><i style="width:${m.base/mx*100}%;background:#9aa3b5"></i></div><b>${m.base.toFixed(4)}</b></div>
       <div class="row"><span>my add-on</span><div class="hbar"><i style="width:${m.kept/mx*100}%;background:#ffb752"></i></div><b>${m.kept.toFixed(4)}</b></div>
       <div class="row"><span></span><span style="color:var(--hi);font-size:20px">${red.toFixed(1)}% closer to the target</span><span></span></div>`;};
-  const setSplit=v=>{split=K.clamp(v,0,100); box.style.setProperty('--x',split+'%'); if(mvB)mvB.style.clipPath=`inset(0 0 0 ${split}%)`; hd.setAttribute('aria-valuenow',Math.round(split));};
+  // each model only shows on its own side of the divider, so you never see one through the other
+  const setSplit=v=>{split=K.clamp(v,0,100); box.style.setProperty('--x',split+'%'); if(mvA)mvA.style.clipPath=`inset(0 ${100-split}% 0 0)`; if(mvB)mvB.style.clipPath=`inset(0 0 0 ${split}%)`; hd.setAttribute('aria-valuenow',Math.round(split));};
   const labels=()=>{lL.textContent='◀ '+NAME[pair[0]]; lR.textContent=NAME[pair[1]]+' ▶'; lL.style.setProperty('--t',`rgb(${TINT[pair[0]].slice(0,3).map(v=>v*255|0)})`); lR.style.setProperty('--t',`rgb(${TINT[pair[1]].slice(0,3).map(v=>v*255|0)})`);};
   const tint=(mv,v)=>{try{const m=mv.model&&mv.model.materials[0]; if(m){m.pbrMetallicRoughness.setBaseColorFactor(TINT[v]); m.pbrMetallicRoughness.setRoughnessFactor(.7);}}catch(e){}};
-  // the right-hand model follows the left one's camera exactly, so both halves line up
-  const sync=()=>{if(!mvA||!mvB||!mvA.loaded||!mvB.loaded||syncing)return; syncing=true;
-    try{mvB.cameraOrbit=mvA.getCameraOrbit().toString(); mvB.cameraTarget=mvA.getCameraTarget().toString(); mvB.fieldOfView=mvA.getFieldOfView()+'deg'; mvB.jumpCameraToGoal();}catch(e){} syncing=false;};
+  // whichever half you drag, the other copies its camera exactly, so both halves always line up
+  const sync=(from=mvA,to=mvB)=>{if(!mvA||!mvB||!mvA.loaded||!mvB.loaded||syncing)return; syncing=true;
+    try{to.cameraOrbit=from.getCameraOrbit().toString(); to.cameraTarget=from.getCameraTarget().toString(); to.fieldOfView=from.getFieldOfView()+'deg'; to.jumpCameraToGoal();}catch(e){} syncing=false;};
   const load=()=>{labels(); drawGaps(); if(!mvA)return; msg.hidden=false; msg.textContent='loading 3D models…';
     const keep=mvA.loaded?{o:mvA.getCameraOrbit().toString(),t:mvA.getCameraTarget().toString(),f:mvA.getFieldOfView()}:null;
     mvA.dataset.keep=keep?JSON.stringify(keep):''; mvA.src=`${A}${set.id}_${pair[0]}.glb`; mvB.src=`${A}${set.id}_${pair[1]}.glb`;};
@@ -298,16 +303,22 @@ function viewer(S,el,A){
   S.loop(box,dt=>{if(sweeping){sweepT+=dt*1.1; setSplit(50+42*Math.sin(sweepT));}});
   drawPairs(); labels(); drawGaps(); setSplit(50);
   S.seen(box,()=>K.mv().then(()=>{
+    // no auto-rotate: it spins each model on its own, which is what pulled the two halves apart
     const make=(main)=>{const mv=document.createElement('model-viewer');
-      Object.entries(main?{'camera-controls':'','touch-action':'pan-y','disable-pan':'','auto-rotate':'','auto-rotate-delay':'3000','rotation-per-second':'20deg','interaction-prompt':'none','camera-orbit':'30deg 75deg auto'}
-        :{'interaction-prompt':'none','camera-orbit':'30deg 75deg auto','aria-hidden':'true'}).forEach(([k,v])=>mv.setAttribute(k,v));
+      Object.entries({'camera-controls':'','touch-action':'pan-y','disable-pan':'','interaction-prompt':'none','camera-orbit':'30deg 75deg auto'}).forEach(([k,v])=>mv.setAttribute(k,v));
+      if(!main){mv.setAttribute('aria-hidden','true'); mv.style.pointerEvents='auto';}
       mv.setAttribute('shadow-intensity','1'); mv.setAttribute('exposure','1.1'); mv.setAttribute('alt','3D model from the training experiment'); return mv;};
     mvA=make(true); mvB=make(false); mvB.classList.add('cmp-top');
     let n=0; const ready=()=>{if(++n<2)return; n=0; msg.hidden=true;
       if(mvA.dataset.keep){const k=JSON.parse(mvA.dataset.keep); mvA.cameraOrbit=k.o; mvA.cameraTarget=k.t; mvA.fieldOfView=k.f+'deg'; mvA.jumpCameraToGoal();}
       requestAnimationFrame(sync);};
     S.on(mvA,'load',()=>{tint(mvA,pair[0]);ready();}); S.on(mvB,'load',()=>{tint(mvB,pair[1]);ready();});
-    S.on(mvA,'camera-change',sync);
+    // whichever half you last grabbed leads; the other copies its camera every frame (each model also
+    // frames itself on load, so a one-off copy isn't enough)
+    S.on(box,'pointerdown',e=>{if(e.target===mvA||e.target===mvB)lead=e.target;},true);
+    S.loop(box,()=>{if(!mvA.loaded||!mvB.loaded||!msg.hidden)return; const L=lead||mvA,O=L===mvA?mvB:mvA;
+      const a=L.getCameraOrbit(),b=O.getCameraOrbit(),ta=L.getCameraTarget(),tb=O.getCameraTarget();
+      if(Math.abs(a.theta-b.theta)+Math.abs(a.phi-b.phi)+Math.abs(a.radius-b.radius)+Math.abs(ta.x-tb.x)+Math.abs(ta.y-tb.y)+Math.abs(ta.z-tb.z)+Math.abs(L.getFieldOfView()-O.getFieldOfView())>1e-4)sync(L,O);});
     const err=()=>{msg.hidden=false;msg.textContent='The 3D model could not load here.';};
     S.on(mvA,'error',err); S.on(mvB,'error',err);
     box.prepend(mvB); box.prepend(mvA); setSplit(split); load();

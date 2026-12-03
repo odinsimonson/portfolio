@@ -11,20 +11,24 @@ const SPD={
   esc:{Idle:1.5,Walk:1.5,'Fist 1':1.4744,'Fist 2':1.4744,'Fist 3':1.4744,'Fist 4':1.4103,Uppercut:1.4744,'Fifth Throw':1.5,'Fifth Slam':1.5,
     'Doom Leap':1.5,'Doom Dive':1.5,'Doom Bounce':1.5,'Doom Stomp':1.5,'Dash Strike':1.5,'The One':1.46,'Pride Flare':.75}};
 const BLOCK={mob:['Barrier','Barrier Moving'],esc:['Block','Block Moving']};
+// the only clips the game loops; everything else plays once and holds its last frame, like a Unity state with no exit
+const LOOPS=new Set(['Idle','Walk','Barrier','Barrier Moving','Block','Block Moving']);
 
-/* ---------- fighters: numbers come from the game's own move sheets ----------
+/* ---------- fighters: numbers come from the game's own animators and move scripts ----------
    a move plays `seq`, a list of steps:
-     a      the clip
-     t      seconds (at 1×) before the next step can start (the m1 cadence)
-     x      how much of the clip plays before the next step (default 0.94)
-     hold   a key held to stay on this step · holdFor: how long it's held when you click it in the list
-     alt    the clip used instead when Space is held
-     f      the crossfade into this step, in seconds (the game: 0.04 punch to punch, 0.05 into moves, 0.12 out)
+     a        the clip
+     t        seconds after it starts that the next punch can come out (the m1 cadence: 0.4 s Mob, 0.55 s Escanor)
+     x        how far into the clip (0–1) the next step takes over
+     exit     on the last step: how far into the clip it starts fading back to idle (default 0.94, punches 0.9)
+     hold     a key held to stay on this step · holdFor: how long it's held when it plays on its own
+     alt      the clip used instead when Space is held
+     f        the crossfade into this step, in seconds (default: the fighter's own, from the game)
    parts are the same clips laid out one at a time: [label, clip, optional note] */
-const MOB_M1=[{a:'Strike 1',t:.4},{a:'Strike 2',t:.4,f:.04},{a:'Strike 3',t:.4,f:.04},{a:'Strike 4',t:.4,f:.04},{a:'Strike 5',alt:'Downslam',f:.04}];
-const ESC_M1=[{a:'Fist 1',t:.55},{a:'Fist 2',t:.55,f:.04},{a:'Fist 3',t:.55,f:.04},{a:'Fist 4',t:.55,f:.04},{a:'Uppercut',x:.62,f:.04},{a:'Fifth Throw',alt:'Fifth Slam'}];
+const MOB_M1=[{a:'Strike 1',t:.4,exit:.9},{a:'Strike 2',t:.4,exit:.9},{a:'Strike 3',t:.4,exit:.9},{a:'Strike 4',t:.4,exit:.9},{a:'Strike 5',alt:'Downslam',exit:.9}];
+const ESC_M1=[{a:'Fist 1',t:.55,exit:.9},{a:'Fist 2',t:.55,exit:.9},{a:'Fist 3',t:.55,exit:.9},{a:'Fist 4',t:.55,exit:.9},{a:'Uppercut',x:.62},{a:'Fifth Throw',alt:'Fifth Slam',f:.08}];
 const FIGHTERS={
-  mob:{name:'Mob',sub:'the psychic',c:'#59e8ff',glb:'mob.glb?v=2',
+  // fades from the game: m1 = into each punch, mv = into a move, blockIn / blockOut = raising and dropping the guard
+  mob:{name:'Mob',sub:'the psychic',c:'#59e8ff',glb:'mob.glb?v=2',fade:{m1:.05,mv:.05,blockIn:.075,blockOut:.25},
     blurb:"Never throws a punch. Every hit is force: bursts on the body, a slab of floor torn up like a laptop lid, grabs from across the arena. Falls at 80% gravity and glides his dashes.",
     keys:`<kbd>W A S D</kbd> walk <kbd>click</kbd> or <kbd>J</kbd> strike (keep pressing for the full string) <kbd>Space</kbd> jump, or hold it during hits 4–5 for the downslam <kbd>1</kbd> Expel <kbd>2</kbd> Pursuit, press again for the axe kick <kbd>3</kbd> Upheaval, press again for the boulder <kbd>4</kbd> Grasp <kbd>F</kbd> hold to raise the barrier <kbd>Q</kbd> dash strike`,
     groups:[
@@ -40,7 +44,7 @@ const FIGHTERS={
         {id:'axe',k:'2 again',n:'Axe kick',dmg:'8',seq:[{a:'Axe Kick'}],d:"Press 2 again while they're flying: he's beside them in a blink and an axe kick slams them into the floor."},
         {id:'upheaval',k:'3',n:'Upheaval',dmg:'10',cd:'14 s',seq:[{a:'Upheaval'}],d:"A 13 × 12 slab of floor tears up toward him in 0.16 s. Anyone standing on it is catapulted sky-high. The wall stays up as terrain for 15 s."},
         {id:'boulder',k:'3 again',n:'Boulder',dmg:'18 · 24 inside',seq:[{a:'Boulder'}],d:"The wall crushes into a faceted boulder, warps into his hand, and gets hurled wherever he's looking."},
-        {id:'grasp',k:'4',n:'Grasp',dmg:'2 + 4 + 6',cd:'13 s',seq:[{a:'Grasp'},{a:'Grasp Fling'}],parts:[['grasp','Grasp'],['fling','Grasp Fling',"He holds them for 2 s with their head locked to his hand, then flings them wherever you aim."]],
+        {id:'grasp',k:'4',n:'Grasp',dmg:'2 + 4 + 6',cd:'13 s',seq:[{a:'Grasp',holdFor:1.5},{a:'Grasp Fling'}],parts:[['grasp','Grasp'],['fling','Grasp Fling',"He holds them for 2 s with their head locked to his hand, then flings them wherever you aim."]],
           d:"A spinning star closes on whoever's near his crosshair, locks them in a bubble of his aura, rips them to his hand, then flings them wherever you aim."}]],
       ['defense & movement',[
         {id:'barrier',k:'F (hold)',n:'Barrier',seq:[{a:'Barrier'}],parts:[['standing','Barrier'],['moving','Barrier Moving']],d:"Blocking as a refracting pane. Raising it opens a 0.25 s window that bends projectiles around him and sends them back."},
@@ -51,9 +55,9 @@ const FIGHTERS={
         {id:'lh1',k:'—',n:'Light hit 1',seq:[{a:'Light Hit 1'}],d:"M1s alternate between his two light flinches."},
         {id:'lh2',k:'—',n:'Light hit 2',seq:[{a:'Light Hit 2'}],d:"The other light flinch."},
         {id:'hh',k:'—',n:'Heavy hit',seq:[{a:'Heavy Hit'}],d:"For the dash strike and anything that does 8 or more."}]]]},
-  esc:{name:'Escanor',sub:'the sun',c:'#ffab3d',glb:'escanor.glb?v=2',
+  esc:{name:'Escanor',sub:'the sun',c:'#ffab3d',glb:'escanor.glb?v=2',fade:{m1:.06,mv:.06,blockIn:.05,blockOut:.08},
     blurb:"1.15× Mob's size and slower, but every hit is huge. Meteor landings, a charge you steer, and a sky that walks through the day as the match goes on.",
-    keys:`<kbd>W A S D</kbd> walk <kbd>click</kbd> or <kbd>J</kbd> strike (keep pressing for the full string) <kbd>Space</kbd> jump, or hold it for the 5th-hit slam <kbd>1</kbd> hold to aim Lion's Toss, let go to land it (hold Space for the power bomb) <kbd>2</kbd> Judgement March <kbd>3</kbd> Doom Dive <kbd>4</kbd> Kneel <kbd>F</kbd> hold for Pride Guard <kbd>Q</kbd> dash strike <kbd>G</kbd> The One`,
+    keys:`<kbd>W A S D</kbd> walk <kbd>click</kbd> or <kbd>J</kbd> strike (keep pressing for the full string) <kbd>Space</kbd> jump, or hold it for the 5th-hit slam <kbd>1</kbd> hold to aim Lion's Toss, let go to land it (hold Space for the power bomb) <kbd>2</kbd> Judgement March <kbd>3</kbd> Doom Dive (all three slams) <kbd>4</kbd> Kneel <kbd>F</kbd> hold for Pride Guard <kbd>Q</kbd> dash strike <kbd>G</kbd> The One`,
     // CC BY 4.0: credit the author, link the source and license, and say what changed
     credit:`Rhitta, the axe: <a href="https://sketchfab.com/3d-models/escanor-axe-rhitta-cf3aa691439a46e98066d9a8e2aac7d6" target="_blank" rel="noopener">"Escanor Axe 'Rhitta'"</a> by <a href="https://sketchfab.com/yelcomaromsa" target="_blank" rel="noopener">Yelcom</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. I simplified it for the web and attached it to his hand.`,
     groups:[
@@ -62,12 +66,12 @@ const FIGHTERS={
           parts:[['1','Fist 1'],['2','Fist 2'],['3','Fist 3',"The third hit: Rhitta appears in his hand for a downward slash, then it's gone again."],['4','Fist 4'],['up','Uppercut',"The 5th starts with an uppercut (2, breaks guard)…"],['5','Fifth Throw',"…into an ankle grab, thrown down in front of him (+6)."],['5↓','Fifth Slam',"With Space held: both ankles, slammed straight down at his feet (+6)."]],
           d:"Same damage and reach as Mob's strikes, on a heavier 0.55 s cadence. The 5th is an uppercut into an ankle grab: thrown down in front of him, or slammed at his feet with Space held."}]],
       ['abilities',[
-        {id:'toss',k:'1 (hold)',n:"Lion's Toss",dmg:'4 + 16',seq:[{a:'Toss Aim',hold:'1',holdFor:1.6},{a:'Toss Grab',x:.66},{a:'Toss Throw',alt:'Power Bomb'}],sp:'the power bomb',
+        {id:'toss',k:'1 (hold)',n:"Lion's Toss",dmg:'4 + 16',seq:[{a:'Toss Aim',hold:'1',holdFor:1.6},{a:'Toss Grab',x:.66,f:.05},{a:'Toss Throw',alt:'Power Bomb',f:.05,exit:.9}],sp:'the power bomb',
           parts:[['aim','Toss Aim',"Hold 1: his sun sigil burns onto the ground where you aim, and follows your aim for up to 4 s."],['grab','Toss Grab',"Let go: it charges for 1 s (Mob's chance to escape), then he comes down out of it like a meteor and grabs whoever's inside."],['throw','Toss Throw',"Lifted, spun and thrown 21 u (+6 into a wall)."],['power bomb','Power Bomb',"With Space held: heaves Mob overhead, launches him into the sky, chases him up, catches him by the torso and slams straight back down."]],
           d:"Hold 1 to aim his sun sigil, let go to land it. Whoever's still inside gets grabbed, then thrown 21 u, or, with Space held, power-bombed."},
-        {id:'march',k:'2',n:'Judgement March',dmg:'45 raw · 20 in combo',seq:[{a:'Judgement March',x:.92},{a:'Power Bomb'}],parts:[['march','Judgement March'],['power bomb','Power Bomb',"The finish: the haymaker pops Mob up, holds him a beat, and the second impact sends him far. Then the power bomb."]],
+        {id:'march',k:'2',n:'Judgement March',dmg:'45 raw · 20 in combo',seq:[{a:'Judgement March',x:.92},{a:'Power Bomb',f:.12}],parts:[['march','Judgement March'],['power bomb','Power Bomb',"The finish: the haymaker pops Mob up, holds him a beat, and the second impact sends him far. Then the power bomb."]],
           d:"A 1.25 s gear-up, then a 44-unit charge you steer with the camera. The haymaker comes out at the end (45 if they weren't already stunned), and it finishes in a power bomb."},
-        {id:'doom',k:'3',n:'Doom Dive',dmg:'16 + 18',seq:[{a:'Doom Leap',x:.7},{a:'Doom Dive',x:.3},{a:'Doom Bounce',x:.75},{a:'Doom Stomp'}],
+        {id:'doom',k:'3',n:'Doom Dive',dmg:'16 + 18',seq:[{a:'Doom Leap',x:.72},{a:'Doom Dive',x:.25},{a:'Doom Bounce',x:.55},{a:'Doom Stomp'}],
           parts:[['leap','Doom Leap',"A crouch, then a leap 40 u high and back."],['dive','Doom Dive',"Press again: a meteor slam back down (16)."],['bounce','Doom Bounce',"The first slam pops Mob up, right into the path of the second."],['stomp','Doom Stomp',"Press a third time: the second slam carries Mob into the floor (18)."]],
           d:"Three presses: a leap 40 u high and back, a meteor slam that pops Mob up, then a second slam that carries him into the floor."},
         {id:'kneel',k:'4',n:'Kneel',dmg:'8 + 22',seq:[{a:'Kneel',x:.85},{a:'Kneel Punch'}],parts:[['stomp','Kneel',"\"Kneel.\" A huge stomp cracks the floor open with molten sunlight and blasts Mob up to eye level…"],['punch','Kneel Punch',"…then a slow, huge punch with a sun swelling in his fist, for a ton of knockback."]],
@@ -75,7 +79,7 @@ const FIGHTERS={
       ['defense & ultimate',[
         {id:'guard',k:'F (hold)',n:'Pride Guard',seq:[{a:'Block'}],parts:[['standing','Block'],['moving','Block Moving']],d:"His block, planted: blocked hits never move him. Time it right and it becomes Pride Catch."},
         {id:'catch',k:'F, timed',n:'Pride Catch',seq:[{a:'Pride Catch'}],d:"The counter. Raise the guard while the gold pip is lit and he catches the first strike: it does nothing, and the attacker staggers for 0.8 s. (Mob isn't in this viewer, so he's catching thin air.)"},
-        {id:'dash',k:'Q',n:'Dash strike',seq:[{a:'Dash Strike'}],d:"A burst forward that always ends in a strike. A combo starter."},
+        {id:'dash',k:'Q',n:'Dash strike',seq:[{a:'Dash Strike',exit:.99}],d:"A burst forward that always ends in a strike. A combo starter."},
         {id:'one',k:'G',n:'The One',seq:[{a:'The One'}],d:"Needs a full bar. The sun swells to three times its size, he ignites, and a comet delivers Rhitta, his axe. 28 s of a whole second moveset."},
         {id:'jump',k:'Space',n:'Jump',seq:[{a:'Jump'}],d:"His jump."},
         {id:'walk',k:'WASD',n:'Walk',seq:[{a:'Walk'}],d:"His walk cycle, with Rhitta in hand."}]],
@@ -102,7 +106,7 @@ const GRAVE={
     {n:'Knocked Out',seq:[{a:'Knocked Out'}],d:"Made, never used."}],
   esc:[
     {n:'Zenith',seq:[{a:'Zenith'}],d:"v1's 3: a 2 s planted charge, a leap to the target, a punch. Doom Dive replaced it."},
-    {n:'Solar Point',seq:[{a:'Solar Point Hold',holdFor:1.4},{a:'Solar Point Fire'}],d:"v1's 4: hop, hang in the air, aim, then fire a tiny shot that marked the target."},
+    {n:'Solar Point',seq:[{a:'Solar Point Hold',holdFor:1.4},{a:'Solar Point Fire',exit:.9}],d:"v1's 4: hop, hang in the air, aim, then fire a tiny shot that marked the target."},
     {n:'Cruel Sun → Pride Flare',seq:[{a:'Cruel Sun',holdFor:1.6},{a:'Pride Flare'}],d:"A sun held palm-up, then thrown. Retired in v2; the sun lives on in his finishers."},
     {n:'Old Toss Slam',seq:[{a:'Old Toss Slam'}],d:"Lion's Toss's first slam, the stand-in until the power bomb existed."},
     {n:'Old Judgement March',seq:[{a:'Old Judgement March'}],d:"The first version of the charge and haymaker."},
@@ -223,53 +227,98 @@ const compress=ns=>{const out=[];for(const n of ns){const m=n.match(/^(.*) (\d)$
   if(m&&l&&l.p===m[1]&&+m[2]===l.b+1)l.b=+m[2]; else out.push(m?{p:m[1],a:+m[2],b:+m[2]}:{n});}
   return out.map(o=>o.n||(o.a===o.b?`${o.p} ${o.a}`:`${o.p} ${o.a}–${o.b}`)).join(', ');};
 
+/* ---------- the animator ----------
+   model-viewer only switches one clip at a time, and restarting a clip through it resets every clip's clock: the
+   outgoing move snapped back to its first frame and the blend stuck, so the old move kept showing. So this drives
+   model-viewer's own three.js mixer directly, the way Unity's animator works: each clip at its own speed, crossfades
+   that start from whatever is blended right now (no pops), and one-shot clips that hold their last frame. */
+const LOOP_ONCE=2200, LOOP_REPEAT=2201; // three.js loop modes
+function rigOf(mv){
+  const sym=Object.getOwnPropertySymbols(mv).find(s=>s.description==='scene'), sc=sym&&mv[sym];
+  if(!sc||!sc.mixer||!sc.animationsByName)return null;
+  const mixer=sc.mixer, clips=sc.animationsByName, pool=new Map(); let layers=[], main=null;
+  // model-viewer pauses its whole clock when any one-shot clip finishes (it expects to be playing just one);
+  // here a finished clip simply holds its last frame, so the clock keeps running
+  const ps=Object.getOwnPropertySymbols(mv).find(s=>s.description==='paused');
+  if(ps&&!mixer.__bvbKeepTicking){mixer.__bvbKeepTicking=true; mixer.addEventListener('finished',()=>{mv[ps]=false;});}
+  // two actions per clip, so a clip can restart while its previous copy is still fading out
+  const actionFor=n=>{let p=pool.get(n); if(!p){const c=clips.get(n); if(!c)return null; p=[mixer.clipAction(c),mixer.clipAction(c.clone())]; pool.set(n,p);}
+    return p.find(a=>!layers.some(l=>l.a===a))||p[0];};
+  const R={
+    has:n=>clips.has(n),
+    get now(){return mixer.time;}, // game seconds: stops when paused, slows with the speed slider
+    play(n,{fade=.1,loop=false,speed=1}={}){const a=actionFor(n); if(!a)return false; const t=mixer.time;
+      layers=layers.filter(l=>l.a!==a);
+      layers.forEach(l=>{l.w0=l.a.getEffectiveWeight(); l.w1=0; l.t0=t; l.d=fade;}); // everything else fades out from where it is
+      a.reset(); a.setLoop(loop?LOOP_REPEAT:LOOP_ONCE,Infinity); a.clampWhenFinished=true; a.timeScale=speed;
+      a.setEffectiveWeight(fade>0?0:1); a.play();
+      layers.push({a,w0:fade>0?0:1,w1:1,t0:t,d:fade}); main={n,a,loop}; R.tick(); return true;},
+    tick(){const t=mixer.time; layers=layers.filter(l=>{const k=l.d>0?K.clamp((t-l.t0)/l.d,0,1):1; l.a.setEffectiveWeight(l.w0+(l.w1-l.w0)*k);
+      if(k>=1&&l.w1===0){l.a.stop(); return false;} return true;});},
+    frac(){if(!main)return 0; const d=main.a.getClip().duration; return d?K.clamp(main.a.time/d,0,1):0;},
+    seek(f){if(!main)return; layers.forEach(l=>{if(l.a!==main.a)l.a.stop();}); layers=layers.filter(l=>l.a===main.a);
+      if(layers[0])layers[0].w0=layers[0].w1=1; main.a.setEffectiveWeight(1); main.a.paused=false; main.a.time=f*main.a.getClip().duration*(main.loop?.999:1);},
+    rate(r){mixer.timeScale=r;},
+    clear(){mixer.stopAllAction(); layers=[]; main=null;}
+  };
+  return R;
+}
+
 function fighterSelect(S,el,A){
   const box=el.querySelector('#mvb'),msg=box.querySelector('.mvmsg'),tag=box.querySelector('.mvtag'),pill=box.querySelector('.bvb-space');
   const recentEl=box.querySelector('.bvb-recent'),liveEl=box.querySelector('.bvb-live');
   const list=el.querySelector('.bvb-list'),card=el.querySelector('.bvb-card'),blurb=el.querySelector('.bvb-blurb'),legend=el.querySelector('.bvb-keys'),credit=el.querySelector('.bvb-credit');
   const spd=el.querySelector('#spd'),scr=el.querySelector('#scr'),pauseB=el.querySelector('#mvpause');
-  let mv=null,cur='mob',paused=false,user=1,act=null,base=null,live=false,spaceLatch=false,pending=null,lastMove=null,lastEnd=-9,clock=0,recent=[];
-  const DUR={}, keys=new Set();
+  let mv=null,rig=null,cur='mob',paused=false,user=1,act=null,base=null,live=false,spaceLatch=false,pending=null,recent=[],clock=0;
+  let m1Next=0,chainEnd=-9,lastMove=null,lastEnd=-9; // the m1 chain's memory, and the window for follow-ups
+  const keys=new Set();
   const F=()=>FIGHTERS[cur], all=()=>F().groups.flatMap(g=>g[1]);
   const moveById=id=>all().find(m=>m.id===id);
   const sp=a=>SPD[cur][a]||1;
+  const now=()=>rig?rig.now:0;
   const spaceOn=()=>keys.has(' ')||spaceLatch;
   const clipsOf=m=>[...new Set(m.seq.flatMap(s=>s.alt?[s.a,s.alt]:[s.a]).concat((m.parts||[]).map(p=>p[1])))];
   const speedList=clips=>{const g=new Map(); clips.forEach(c=>{const v=fx(sp(c)); g.set(v,[...(g.get(v)||[]),c]);});
     return 'speed in the game: '+[...g].map(([v,cs])=>`${compress(cs)} <b>${v}×</b>`).join(' · ');};
+  const clip=(a,fade)=>rig&&rig.play(a,{fade,loop:LOOPS.has(a),speed:sp(a)});
 
-  // play a clip: the game's speed × the slider, with the game's crossfade
-  const setClip=(a,fade=.05)=>{if(!mv||!mv.loaded)return;
-    mv.timeScale=sp(a)*user;
-    if(mv.animationName===a){mv.currentTime=0;return;}
-    mv.setAttribute('animation-crossfade-duration',String(Math.round(fade*1000)));
-    mv.animationName=a;
-    mv.updateComplete.then(()=>{if(mv.animationName!==a)return; mv.currentTime=0; if(mv.duration)DUR[cur+a]=mv.duration;});};
-
-  /* the sequence engine */
-  const startStep=()=>{const s=act.seq[act.i]; act.clip=s.alt&&spaceOn()?s.alt:s.a; act.real=0; act.st=0; setClip(act.clip,s.f??.05); paint();};
-  const run=(move,seq,o={})=>{base=null;
-    act={move,seq,i:0,real:0,st:0,loop:!!o.loop,key:!!o.key,gated:!!o.gated,presses:0,buffer:[],rest:0,part:o.part||null,clip:null};
-    if(act.loop&&seq.length===1&&!seq[0].hold&&!seq[0].holdFor)act.seq=[{...seq[0],forever:true}];
-    startStep();};
-  const finish=()=>{lastMove=act.move&&act.move.id; lastEnd=clock;
-    if(act.loop){act.rest=.8; act.clip=null; setClip('Idle',.12);} else act=null;
+  /* the sequence engine. act.mode: 'demo' (picked from the list: repeats after a beat of idle) or 'key' (your keyboard) */
+  const startStep=()=>{const s=act.seq[act.i]; act.clip=s.alt&&spaceOn()?s.alt:s.a; act.t0=now(); act.go=false; act.stopped=false;
+    clip(act.clip,s.f??(act.move.id==='m1'?F().fade.m1:F().fade.mv)); paint();};
+  const run=(move,seq,mode,i=0,part=null)=>{if(!rig){act=null;return;}
+    act={move,seq,mode,i,part,phase:'step',next:null,forever:seq.length===1&&LOOPS.has(seq[0].a)}; startStep();};
+  const finish=()=>{lastMove=act.move.id; lastEnd=now(); if(act.move.id==='m1'&&act.i===act.seq.length-1)m1Next=act.seq.length;
+    if(act.next){const n=act.next; act.next=null; act.move=n; act.seq=n.seq; act.i=0; startStep(); return;} // a follow-up you pressed during the move
+    clip('Idle',.12); base='Idle'; // the game: every move fades back to idle over 0.12 s
+    if(act.mode==='demo'){act.phase='rest'; act.t0=now(); act.clip=null;} else act=null;
     paint();};
-  const advance=()=>{act.i++;
-    if(act.i<act.seq.length)startStep();
-    else if(act.buffer.length){act.seq=act.buffer; act.buffer=[]; act.i=0; startStep();}
-    else finish();};
+  const advance=()=>{if(act.i<act.seq.length-1){act.i++; startStep();} else finish();};
+  const step=()=>{const el=now()-act.t0;
+    if(act.phase==='rest'){if(el>=.8){act.phase='step'; act.i=0; startStep();} return;}
+    if(act.forever)return;
+    const s=act.seq[act.i], more=act.i<act.seq.length-1;
+    if(s.hold&&act.mode==='key'){if((!keys.has(s.hold)&&el>=.3)||el>=4)advance(); return;}
+    if(s.holdFor!=null){if(el>=s.holdFor)advance(); return;}
+    if(s.t!=null&&!act.stopped&&el>=s.t){
+      // the chain point: from the list it always continues; on your keyboard it continues if J is held or you pressed during this swing
+      chainEnd=now(); m1Next=act.i+1;
+      if(more&&(act.mode==='demo'||keys.has('j')||act.go)){advance(); return;}
+      act.stopped=true;}
+    const f=rig.frac();
+    if(s.t!=null&&!act.stopped)return; // a punch waits for its chain point
+    if(more&&!act.stopped){if(f>=(s.x??.94))advance(); return;} // the next step takes over
+    if(f>=(s.exit??.94))finish();}; // the last step (or a punch you stopped on) fades back to idle
 
   /* what's on screen */
   const paint=()=>{
-    const a=act&&act.clip||(!act&&base)||'Idle';
-    tag.textContent=act&&act.rest>0?`▶ ${act.move.n} · again in a moment`:`▶ ${a} · ${fx(sp(a))}× game speed${user!==1?` · ${fx(sp(a)*user)}× here`:''}`;
+    const a=act&&act.clip||(!act||act.phase==='rest'?base:null)||'Idle';
+    tag.textContent=act&&act.phase==='rest'?`▶ ${act.part||act.move.n} · again in a moment`:`▶ ${a} · ${fx(sp(a))}× game speed${user!==1?` · ${fx(sp(a)*user)}× here`:''}`;
     const showSp=act&&act.seq.some(s=>s.alt);
     pill.hidden=!showSp;
     if(showSp){pill.innerHTML=`${spaceOn()?'✓ holding':'hold'} <kbd>Space</kbd> for ${act.move.sp}`; pill.classList.toggle('on',spaceOn()); pill.setAttribute('aria-pressed',String(spaceLatch));}
     const ms=all();
     list.querySelectorAll('.bvb-move').forEach(b=>{const m=ms[+b.dataset.i]; b.classList.toggle('on',!!act&&act.move===m&&!act.part);});
-    list.querySelectorAll('.bvb-chip').forEach(b=>{const m=ms[+b.dataset.i],p=m.parts[+b.dataset.p]; b.classList.toggle('on',!!act&&act.move===m&&act.clip===p[1]);});
+    list.querySelectorAll('.bvb-chip').forEach(b=>{const m=ms[+b.dataset.i],p=m.parts[+b.dataset.p]; b.classList.toggle('on',!!act&&act.move===m&&act.part===p[1]);});
     el.querySelectorAll('.grave-btn').forEach(b=>b.classList.toggle('on',!!act&&act.move===GRAVE[b.dataset.gc][+b.dataset.gi]));};
   const showCard=(m,j)=>{const p=j!=null&&m.parts[j];
     card.innerHTML=`<div class="nm">${m.n}${p?` <small>· ${p[0]}</small>`:''}</div><div class="nums">${m.k?`<span>key: ${m.k}</span>`:''}${m.dmg?`<span>damage: ${m.dmg}</span>`:''}${m.cd?`<span>cooldown: ${m.cd}</span>`:''}${m.grave?'<span>cut from the game</span>':''}</div><p>${p&&p[2]?p[2]:m.d}</p><div class="spdl">${speedList(p?[p[1]]:clipsOf(m))}</div>`;};
@@ -279,23 +328,24 @@ function fighterSelect(S,el,A){
     const ms=all();
     list.innerHTML=f.groups.map(([g,gm])=>`<div class="bvb-group"><h3>${g}</h3><div class="bvb-moves">${gm.map(m=>{const i=ms.indexOf(m);
       return `<div class="bvb-mrow"><button class="bvb-move" data-i="${i}"><kbd>${m.k}</kbd>${m.n}</button>${m.parts?`<span class="bvb-chips" role="group" aria-label="${m.n}, one part at a time">${m.parts.map((p,j)=>`<button class="bvb-chip" data-i="${i}" data-p="${j}" aria-label="${p[1]}">${p[0]}</button>`).join('')}</span>`:''}</div>`;}).join('')}</div></div>`).join('');
-    list.querySelectorAll('.bvb-move').forEach(b=>b.onclick=()=>{const m=ms[+b.dataset.i]; showCard(m); run(m,m.seq,{loop:true});});
-    list.querySelectorAll('.bvb-chip').forEach(b=>b.onclick=()=>{const m=ms[+b.dataset.i],j=+b.dataset.p,p=m.parts[j]; showCard(m,j); run(m,[{a:p[1]}],{loop:true,part:p[1]});});
+    list.querySelectorAll('.bvb-move').forEach(b=>b.onclick=()=>{const m=ms[+b.dataset.i]; showCard(m); run(m,m.seq,'demo');});
+    list.querySelectorAll('.bvb-chip').forEach(b=>b.onclick=()=>{const m=ms[+b.dataset.i],j=+b.dataset.p,p=m.parts[j],st=m.seq.find(s=>s.a===p[1]||s.alt===p[1]);
+      showCard(m,j); run(m,[{a:p[1],exit:st&&st.exit}],'demo',0,p[1]);});
     card.innerHTML=`<div class="nm">${f.name}</div><p>Pick a move to watch it. Moves with parts play the whole thing, and the small buttons next to them show each part on its own. Or click the model and play him with your keyboard.</p>`;
     act=null; base=null; paint();};
-  const load=()=>{if(!mv)return; msg.hidden=false; msg.textContent='loading 3D model…'; mv.src=A+F().glb;};
+  const load=()=>{if(!mv)return; rig=null; msg.hidden=false; msg.textContent='loading 3D model…'; mv.src=A+F().glb;};
   const pick=c=>{if(c===cur)return; cur=c; el.querySelectorAll('.bvb-tab').forEach(x=>x.classList.toggle('on',x.dataset.c===c)); build(); load(); K.sfx.blip(cur==='mob'?520:330,.1,.08);};
   el.querySelectorAll('.bvb-tab').forEach(t=>t.onclick=()=>pick(t.dataset.c));
   // the graveyard can switch fighters, so the move waits for the model
   el.querySelectorAll('.grave-btn').forEach(b=>b.onclick=()=>{const c=b.dataset.gc,g=GRAVE[c][+b.dataset.gi];
-    const go=()=>{showCard({...g,grave:true}); run(g,g.seq,{loop:true});};
-    if(c!==cur){pick(c); pending=go;} else go();});
+    const go=()=>{showCard({...g,grave:true}); run(g,g.seq,'demo');};
+    if(c!==cur||!rig){pick(c); pending=go;} else go();});
   build();
 
   /* controls */
-  spd.oninput=()=>{user=+spd.value; el.querySelector('#spdv').textContent=user.toFixed(2).replace(/0$/,'')+'×'; if(mv){const a=act&&act.clip||base||'Idle'; mv.timeScale=sp(a)*user;} paint();};
-  pauseB.onclick=()=>{paused=!paused; pauseB.textContent=paused?'▶ play':'❚❚ pause'; if(mv){paused?mv.pause():mv.play();}};
-  scr.oninput=()=>{if(!mv||!mv.duration)return; if(!paused){paused=true;pauseB.textContent='▶ play';mv.pause();} mv.currentTime=+scr.value*mv.duration;};
+  spd.oninput=()=>{user=+spd.value; el.querySelector('#spdv').textContent=user.toFixed(2).replace(/0$/,'')+'×'; if(rig&&!paused)rig.rate(user); paint();};
+  pauseB.onclick=()=>{paused=!paused; pauseB.textContent=paused?'▶ play':'❚❚ pause'; if(rig)rig.rate(paused?0:user);};
+  scr.oninput=()=>{if(!rig)return; if(!paused){paused=true; pauseB.textContent='▶ play'; rig.rate(0);} rig.seek(+scr.value);};
   pill.onclick=e=>{e.stopPropagation(); spaceLatch=!spaceLatch; paint();};
 
   /* keyboard + click control while the viewer has focus */
@@ -307,54 +357,58 @@ function fighterSelect(S,el,A){
   S.on(box,'focusin',()=>setLive(true));
   S.on(box,'focusout',e=>{if(!box.contains(e.relatedTarget))setLive(false);});
   S.on(window,'blur',()=>{keys.clear(); paint();});
-  const m1=()=>{if(act&&act.key&&act.gated){act.presses=1; return;} if(act&&act.key)return;
-    const m=moveById('m1'); run(m,m.seq,{key:true,gated:true});};
+  // the game's m1: a press during a swing continues the chain at its chain point; a press after it stopped
+  // throws the next punch right away; within 0.75 s of stopping it picks up where it left off, later it restarts
+  const m1=()=>{const m=moveById('m1');
+    if(act&&act.move.id==='m1'){if(!act.stopped){act.go=true; return;} if(act.i<act.seq.length-1){act.i++; startStep();} return;}
+    if(act)return; // a move owns the body until it's finished
+    run(m,m.seq,'key',now()-chainEnd<=.75&&m1Next<m.seq.length?m1Next:0);};
   const press=k=>{
-    if(act&&!act.key){act=null; base=null;} // your keys take over from the move on loop
+    if(act&&act.mode==='demo'){act=null; base=null;} // your keys take over from the move on repeat
     if(k==='j'){m1(); return;}
+    if(k===' '&&act)return; // Space is the modifier while a move plays
     const fol=FOLLOW[cur][k];
     if(fol){const [from,to]=fol, m=moveById(to);
-      if(act&&act.key&&act.move.id===from){act.buffer=m.seq.map(s=>({...s})); return;}
-      if(!act&&lastMove===from&&clock-lastEnd<1.5){run(m,m.seq,{key:true}); return;}}
+      if(act&&act.move.id===from){act.next=m; return;}
+      if(!act&&lastMove===from&&now()-lastEnd<3){run(m,m.seq,'key'); return;}}
     const id=KEYS[cur][k]; if(!id)return;
-    if(act&&act.key)return; // one move at a time, like the game (Space is the modifier while one plays)
-    const m=moveById(id); run(m,m.seq,{key:true});};
+    if(act&&act.move.id!=='m1')return; // one move at a time; a move can cut a punch short, like the game
+    const m=moveById(id); run(m,m.seq,'key');};
   S.on(box,'keydown',e=>{if(!live||e.ctrlKey||e.metaKey||e.altKey)return; const k=e.key.toLowerCase(); if(!LIVEKEYS.has(k))return;
-    e.preventDefault(); if(e.repeat)return; keys.add(k); showKey(k); if(mv&&mv.loaded)press(k); paint();});
+    e.preventDefault(); if(e.repeat)return; keys.add(k); showKey(k); if(rig)press(k); paint();});
   S.on(box,'keyup',e=>{keys.delete(e.key.toLowerCase()); paint();});
   // a click on the model (not a drag) is an m1, once you're already in
   let pd=null;
   S.on(box,'pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:performance.now(),live};},true);
   S.on(box,'pointerup',e=>{if(!pd)return; const ok=pd.live&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<6&&performance.now()-pd.t<350; pd=null;
-    if(ok&&!pill.contains(e.target)&&mv&&mv.loaded){if(act&&!act.key){act=null;base=null;} showKey('click'); m1(); paint();}},true);
+    if(ok&&!pill.contains(e.target)&&rig){if(act&&act.mode==='demo'){act=null;base=null;} showKey('click'); m1(); paint();}},true);
 
   /* every frame */
-  S.loop(el,dt=>{clock+=dt; if(!mv||!mv.loaded)return;
-    if(mv.duration){if(!paused){const f=(mv.currentTime%mv.duration)/mv.duration; scr.value=f; el.querySelector('#scrv').textContent=Math.round(f*100)+'%';}
-      else el.querySelector('#scrv').textContent=Math.round(+scr.value*100)+'%';}
+  S.loop(el,dt=>{clock+=dt;
     if(recent.length&&clock-recent[0].t>2.5){recent.shift(); recentEl.innerHTML=recent.map(r=>`<kbd>${r.k}</kbd>`).join('');}
+    if(!rig)return;
+    rig.tick();
+    if(!paused){const f=rig.frac(); scr.value=f;}
+    el.querySelector('#scrv').textContent=Math.round(+scr.value*100)+'%';
     if(paused)return;
-    if(act){
-      if(act.rest>0){act.rest-=dt*user; if(act.rest<=0){act.i=0; startStep();} return;}
-      act.real+=dt*user; act.st+=dt*user*sp(act.clip);
-      const s=act.seq[act.i]; if(s.forever)return;
-      const more=act.i<act.seq.length-1||act.buffer.length>0, dur=DUR[cur+act.clip];
-      if(s.hold||s.holdFor){const done=act.key&&s.hold?(!keys.has(s.hold)&&act.real>=.3)||act.real>=4:act.real>=(s.holdFor||1.2); if(done)advance(); return;}
-      if(s.t!=null&&act.real>=s.t&&more&&(!act.gated||act.presses>0)){if(act.gated)act.presses--; advance(); return;}
-      if(dur&&act.st>=(s.x??.94)*dur){if(act.gated&&s.t!=null)finish(); else advance();}
-    }else{
-      const walk=live&&['w','a','s','d'].some(k=>keys.has(k)), block=live&&keys.has('f');
-      const want=block?BLOCK[cur][walk?1:0]:walk?'Walk':'Idle';
-      if(want!==base){base=want; setClip(want,.12); paint();}
+    if(act)step();
+    if(!act){
+      const walk=live&&['w','a','s','d'].some(k=>keys.has(k)), block=live&&keys.has('f'), B=BLOCK[cur], fd=F().fade;
+      const want=block?B[walk?1:0]:walk?'Walk':'Idle';
+      if(want!==base){clip(want,B.includes(want)?(B.includes(base)?.15:fd.blockIn):B.includes(base)?fd.blockOut:.25); base=want; paint();} // the game: idle and walk blend over 0.25 s
     }});
 
   S.seen(box,()=>K.mv().then(()=>{
     mv=document.createElement('model-viewer');
     Object.entries({'camera-controls':'','touch-action':'pan-y','disable-pan':'','auto-rotate':'','auto-rotate-delay':'4000','rotation-per-second':'18deg','interaction-prompt':'none',
-      'shadow-intensity':'1.1','shadow-softness':'.8','exposure':'1.05','camera-orbit':'205deg 80deg auto','animation-crossfade-duration':'120','alt':'3D model of the selected fighter'}).forEach(([k,v])=>mv.setAttribute(k,v));
+      'shadow-intensity':'1.1','shadow-softness':'.8','exposure':'1.05','camera-orbit':'205deg 80deg auto','animation-name':'Idle','animation-crossfade-duration':'0','alt':'3D model of the selected fighter'}).forEach(([k,v])=>mv.setAttribute(k,v));
     if(live)mv.removeAttribute('auto-rotate');
-    S.on(mv,'load',()=>{msg.hidden=true; act=null; base='Idle'; mv.setAttribute('animation-crossfade-duration','0'); mv.animationName='Idle'; mv.timeScale=sp('Idle')*user;
-      if(!paused)mv.play(); paint(); if(pending){const p=pending; pending=null; p();}});
+    S.on(mv,'load',()=>{
+      mv.play(); // unpauses model-viewer's clock once; from here on the rig drives the mixer
+      rig=rigOf(mv);
+      if(!rig){msg.hidden=false; msg.textContent='This browser could not play the animations.'; return;}
+      msg.hidden=true; rig.clear(); act=null; base='Idle'; clip('Idle',0); rig.rate(paused?0:user);
+      paint(); if(pending){const p=pending; pending=null; p();}});
     S.on(mv,'error',()=>{msg.hidden=false;msg.textContent='The 3D model could not load here.';});
     box.prepend(mv); load();
   }).catch(()=>{msg.textContent='3D viewing needs WebGL, which this browser has turned off.';}),.05);

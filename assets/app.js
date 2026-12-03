@@ -377,7 +377,7 @@ const shots=p=>p.img?`<div class="shots">${p.img.map(([f,alt])=>`<figure><img sr
 var richOff=null, richLoads={};
 function loadAsset(tag,attrs){return new Promise((ok,no)=>{const e=document.createElement(tag);Object.assign(e,attrs);e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
 function loadRich(id){
-  const v='?v=4';
+  const v='?v=5';
   richLoads.kit=richLoads.kit||Promise.all([loadAsset('link',{rel:'stylesheet',href:BASE+'assets/rich/rich.css'+v}),loadAsset('script',{src:BASE+'assets/rich/kit.js'+v})]);
   return richLoads[id]=richLoads[id]||richLoads.kit.then(()=>loadAsset('script',{src:`${BASE}assets/rich/${id}.js${v}`})).then(()=>window.RICH[id]);
 }

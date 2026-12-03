@@ -80,22 +80,29 @@ K.sfx={
     o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+.02);
   },
   // a computer fan: filtered noise plus a blade hum; set(0..1) spins it up or down
+  // 8-bit style: stepped 4-bit noise for the air, a square-wave whirr chopped by a square LFO (blades passing),
+  // and pitch that climbs in semitone steps instead of gliding
   fan(){
     const c=this.get(); if(!c)return null;
-    const len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0); let b=0;
-    for(let i=0;i<len;i++){b=(b+.02*(Math.random()*2-1))/1.02; d[i]=b*3.5;}
+    const sr=c.sampleRate,len=sr,buf=c.createBuffer(1,len,sr),d=buf.getChannelData(0),hold=Math.max(1,Math.round(sr/3000)); let s=0;
+    for(let i=0;i<len;i++){if(i%hold===0)s=Math.round((Math.random()*2-1)*7)/7; d[i]=s;}
     const n=c.createBufferSource(); n.buffer=buf; n.loop=true;
-    const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=250; lp.Q.value=.7;
-    const pk=c.createBiquadFilter(); pk.type='peaking'; pk.frequency.value=700; pk.gain.value=7; pk.Q.value=1.4;
+    const bp=c.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=700; bp.Q.value=.7;
     const g=c.createGain(); g.gain.value=.0001;
-    const hum=c.createOscillator(),hg=c.createGain(),hl=c.createBiquadFilter(); hum.type='sawtooth'; hum.frequency.value=40; hl.type='lowpass'; hl.frequency.value=300; hg.gain.value=.0001;
-    n.connect(lp).connect(pk).connect(g).connect(c.destination); hum.connect(hl).connect(hg).connect(c.destination);
-    n.start(); hum.start(); let dead=false;
+    const sq=c.createOscillator(),sg=c.createGain(); sq.type='square'; sq.frequency.value=55; sg.gain.value=.0001;
+    const lfo=c.createOscillator(),lg=c.createGain(); lfo.type='square'; lfo.frequency.value=5; lg.gain.value=.0001;
+    lfo.connect(lg).connect(sg.gain);
+    n.connect(bp).connect(g).connect(c.destination); sq.connect(sg).connect(c.destination);
+    n.start(); sq.start(); lfo.start(); let dead=false,cur=0;
+    const note=v=>55*Math.pow(2,Math.round(v*19)/12); // 0..1 -> semitones above A1
     return{
-      set(v,secs=1){if(dead)return; const t=c.currentTime,k=Math.max(.05,secs/3); v=Math.max(0,Math.min(1,v));
-        g.gain.setTargetAtTime(v?.025+.12*v:.0001,t,k); lp.frequency.setTargetAtTime(220+2800*v,t,k); pk.frequency.setTargetAtTime(500+1500*v,t,k);
-        hum.frequency.setTargetAtTime(38+150*v,t,k); hg.gain.setTargetAtTime(v?.006+.02*v:.0001,t,k);},
-      stop(){if(dead)return; dead=true; const t=c.currentTime; g.gain.setTargetAtTime(.0001,t,.25); hg.gain.setTargetAtTime(.0001,t,.25); setTimeout(()=>{try{n.stop();hum.stop();}catch(e){}},1400);}
+      set(v,secs=1){if(dead)return; const t=c.currentTime; v=Math.max(0,Math.min(1,v)); const N=6;
+        for(let i=1;i<=N;i++){const u=cur+(v-cur)*i/N,at=t+secs*(i-1)/N;
+          sq.frequency.setValueAtTime(note(u),at); lfo.frequency.setValueAtTime(4+Math.round(u*8)*2,at); bp.frequency.setValueAtTime(500+Math.round(u*6)*300,at);}
+        const k=Math.max(.04,secs/4);
+        g.gain.setTargetAtTime(v?.02+.06*v:.0001,t,k); sg.gain.setTargetAtTime(v?.012+.025*v:.0001,t,k); lg.gain.setTargetAtTime(v?.006+.012*v:.0001,t,k); cur=v;},
+      stop(){if(dead)return; dead=true; const t=c.currentTime; [g,sg,lg].forEach(x=>{x.gain.cancelScheduledValues(t);x.gain.setTargetAtTime(.0001,t,.15);});
+        setTimeout(()=>{try{n.stop();sq.stop();lfo.stop();}catch(e){}},900);}
     };
   },
   stop(){try{this.ctx&&this.ctx.suspend();}catch(e){}}
