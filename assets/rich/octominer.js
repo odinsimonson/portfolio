@@ -39,13 +39,30 @@ const TL=[
   ['Nov 29','First full Maximum blade','18.7 minutes, 200,000 triangles, 4K colour.',1],
   ['Dec 2','Cleaner input, better outline','Outline match up from 72.6% to 82.5% on one test.']
 ];
-// results sets. v: which versions exist (reference = the target shape); gap: mean surface gap to the target (lower = closer)
+// results sets.
+// kind 'full': one of Odin's own images, made by stock Hunyuan3D and by the whole Octominer pipeline (same seed).
+//   No target shape exists, so there's no score. closed: [stock, Octominer] raw shape is watertight (from the run's metrics).
+//   diff: how far apart the stock and add-on raw shapes are (mean sampled surface distance / model height, measured on the web copies).
+// kind 'target': a CC0 character with a known shape. gap: mean surface gap to the target (lower = closer).
 const SETS=[
-  {id:'wizard',label:'wizard',v:['reference','baseline','kept'],gap:{base:.031064,kept:.028197}},
-  {id:'kimono',label:'kimono',v:['reference','baseline','kept'],gap:{base:.026630,kept:.026336}},
-  {id:'hero',label:'hero',v:['reference','baseline','kept'],gap:{base:.031749,kept:.031164}}];
-const TINT={reference:[.42,.82,.58,1],baseline:[.5,.58,.78,1],kept:[1,.62,.2,1]};
-const NAME={reference:'target shape',baseline:'base model',kept:'my add-on'};
+  {id:'harborsteel',label:'Harborsteel',kind:'full',title:'the Harborsteel Longsword',v:['stock','final','stockraw','raw'],closed:[0,1],diff:'0.07% of its height apart, on average',
+    fin:'edges · blade · small parts · patterns · matte · surface fill',extra:'Both versions grew a flat panel beside the blade that isn\'t in the image. The blade step checked its alignment against the image, didn\'t pass, and left the sword as it was.'},
+  {id:'embercleaver',label:'Embercleaver',kind:'full',title:'Embercleaver',v:['stock','final','stockraw','raw','maskraw'],closed:[0,1],diff:'0.02% of its height apart with the same cut-out (3% with the automatic one)',
+    fin:'edges · blade · small parts · patterns · matte · surface fill',extra:'My run used a cut-out of the image I checked by hand. Stock used the automatic one, which keeps the red glow, and it turned the glow into slabs. Given the same hand-checked cut-out ("same cut-out"), stock makes practically the same shape as my add-on, so the cleaner blade comes from the cut-out and finishing, not from training.'},
+  {id:'copperwind',label:'Copperwind',kind:'full',title:'the Copperwind Courier',v:['stock','final','stockraw','raw'],closed:[1,1],diff:'0.7% of its height apart, on average',
+    fin:'hands · face · hair · clothing · patterns · matte · surface fill'},
+  {id:'aster',label:'Aster Weaver',kind:'full',title:'the Aster Weaver bust',v:['stock','final','stockraw','raw'],closed:[0,1],diff:'0.3% of its height apart, on average',
+    fin:'face · hair · clothing · patterns · matte · surface fill'},
+  {id:'ranger',label:'Ranger Hand',kind:'full',title:'the Ranger Hand study',v:['stock','final','stockraw','raw'],closed:[1,1],diff:'0.05% of its height apart, on average',
+    fin:'hands · patterns · matte · surface fill',extra:'Both versions put the hand on a flat backing board that isn\'t in the image.'},
+  {id:'wizard',label:'wizard',kind:'target',v:['reference','baseline','kept'],gap:{base:.031064,kept:.028197}},
+  {id:'kimono',label:'kimono',kind:'target',v:['reference','baseline','kept'],gap:{base:.026630,kept:.026336}},
+  {id:'hero',label:'hero',kind:'target',v:['reference','baseline','kept'],gap:{base:.031749,kept:.031164}}];
+const TINT={reference:[.42,.82,.58,1],baseline:[.5,.58,.78,1],kept:[1,.62,.2,1],stock:[.5,.58,.78,1],final:[1,.62,.2,1],stockraw:[.5,.58,.78,1],raw:[1,.62,.2,1],maskraw:[.5,.58,.78,1]};
+const NAME={reference:'target shape',baseline:'base model',kept:'my add-on',stock:'stock',final:'Octominer',stockraw:'stock shape',raw:'my add-on shape',maskraw:'stock shape, same cut-out'};
+const TEXTURED=new Set(['stock','final']); // shown with their own textures; everything else is tinted
+const NOTE={full:'Same image and the same random seed for both. Stock is Tencent\'s pretrained Hunyuan3D 2.1 with its own maximum-quality finish. Octominer is my trained add-on plus my finishing steps, so this compares whole pipelines, not training alone. On these images the add-on barely changes the raw shape (compare "shape only"), so most of the difference you see comes from the finishing steps. These images have no "correct" 3D shape to measure against, so there\'s no score: judge by eye. To keep the page light, every model here is capped at 200,000 triangles and 2K textures.',
+  target:'Shape error here is the surface gap: the average distance from the generated surface to the target\'s (lower is closer). The targets are free-to-use (CC0) character models, not AI output. Built on Tencent\'s pretrained Hunyuan3D models.'};
 
 window.RICH['octominer']=(root,{BASE})=>{
   const S=K.scope(), A=BASE+'assets/octo/';
@@ -109,18 +126,19 @@ window.RICH['octominer']=(root,{BASE})=>{
 
   <section class="rwin rv" id="m3d"><div class="rbar"><span>results_viewer</span><span class="dim">drag the divider to compare · drag the model to spin · real outputs</span></div>
     <div class="rbody">
-      <div class="rhead"><h2>Did training actually help?</h2><p>The same characters made by the base model and by the model with my first trained add-on (a small set of extra numbers trained on top of the frozen model), next to the target shape. Drag the divider across the model to compare them side by side.</p></div>
+      <div class="rhead"><h2>Did it actually help?</h2><p>Two tests. First, five images I made, each turned into 3D by stock Hunyuan3D and by my whole Octominer pipeline: my trained add-on (a small set of extra numbers trained on top of the frozen model) plus my finishing steps. Then three characters with a known target shape, where the add-on alone can be measured. Drag the divider across the model to compare.</p></div>
       <div class="oct3d">
         <div class="mvbox cmp" id="mvo"><div class="mvmsg">loading 3D models…</div>
           <div class="cmp-l"></div><div class="cmp-r"></div>
           <div class="cmp-h" role="slider" tabindex="0" aria-label="Comparison divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i></i><b>⇆</b></div>
           <div class="mvhint">drag the model to spin</div></div>
         <div style="display:grid;gap:12px;align-content:start">
-          <div class="ctl"><label>character</label><div class="seg" id="chars">${SETS.map((s,i)=>`<button class="tbtn${i?'':' on'}" data-ch="${s.id}">${s.label}</button>`).join('')}</div></div>
+          <div class="ctl"><label>my images: stock vs Octominer</label><div class="seg" id="chars">${SETS.filter(s=>s.kind==='full').map((s,i)=>`<button class="tbtn${i?'':' on'}" data-ch="${s.id}">${s.label}</button>`).join('')}</div></div>
+          <div class="ctl"><label>with a target shape: base vs add-on</label><div class="seg">${SETS.filter(s=>s.kind==='target').map(s=>`<button class="tbtn" data-ch="${s.id}">${s.label}</button>`).join('')}</div></div>
           <div class="ctl"><label>compare</label><div class="seg" id="pairs"></div></div>
           <button class="tbtn" id="sweep">⇄ sweep the divider</button>
           <div class="gapbars" id="gaps"></div>
-          <p class="rnote">Shape error here is the surface gap: the average distance from the generated surface to the target's (lower is closer). The targets are free-to-use (CC0) character models, not AI output. Built on Tencent's pretrained Hunyuan3D models.</p>
+          <p class="rnote" id="m3dnote"></p>
         </div>
       </div>
     </div></section>
@@ -272,26 +290,40 @@ function memsim(S,el){
 function viewer(S,el,A){
   const box=el.querySelector('#mvo'),msg=box.querySelector('.mvmsg'),gaps=el.querySelector('#gaps'),pairsEl=el.querySelector('#pairs');
   const lL=box.querySelector('.cmp-l'),lR=box.querySelector('.cmp-r'),hd=box.querySelector('.cmp-h'),sweepB=el.querySelector('#sweep');
-  let set=SETS[0],pair=['baseline','kept'],mvA=null,mvB=null,lead=null,split=50,sweeping=false,sweepT=0,syncing=false;
-  const pairs=s=>{const p=[]; if(s.v.includes('baseline')&&s.v.includes('kept'))p.push(['baseline','kept']); if(s.v.includes('reference')){if(s.v.includes('baseline'))p.push(['baseline','reference']); if(s.v.includes('kept'))p.push(['kept','reference']);} return p;};
+  let set=SETS[0],pair=['stock','final'],mvA=null,mvB=null,lead=null,split=50,sweeping=false,sweepT=0,syncing=false,need=2,got=0;
+  const noteEl=el.querySelector('#m3dnote');
+  const pairs=s=>{const p=[];
+    if(s.kind==='full'){p.push(['stock','final'],['stockraw','raw']); if(s.v.includes('maskraw'))p.push(['maskraw','raw']); return p;}
+    if(s.v.includes('baseline')&&s.v.includes('kept'))p.push(['baseline','kept']); if(s.v.includes('reference')){if(s.v.includes('baseline'))p.push(['baseline','reference']); if(s.v.includes('kept'))p.push(['kept','reference']);} return p;};
+  const pairName=p=>p[0]==='stock'?'finished: stock ↔ Octominer':p[0]==='stockraw'?'shape only: stock ↔ my add-on':p[0]==='maskraw'?'shape only, same cut-out':`${NAME[p[0]]} ↔ ${NAME[p[1]]}`;
   const drawPairs=()=>{const ps=pairs(set); if(!ps.some(p=>p[0]===pair[0]&&p[1]===pair[1]))pair=ps[0];
-    pairsEl.innerHTML=ps.map(p=>`<button class="tbtn${p[0]===pair[0]&&p[1]===pair[1]?' on':''}" data-p="${p.join(',')}">${NAME[p[0]]} ↔ ${NAME[p[1]]}</button>`).join('');
+    pairsEl.innerHTML=ps.map(p=>`<button class="tbtn${p[0]===pair[0]&&p[1]===pair[1]?' on':''}" data-p="${p.join(',')}">${pairName(p)}</button>`).join('');
     pairsEl.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pair=b.dataset.p.split(',');drawPairs();load();});};
-  const drawGaps=()=>{const m=set.gap; if(!m){gaps.innerHTML='';return;} const red=(1-m.kept/m.base)*100,mx=m.base*1.08;
+  // my own images have no target shape to measure, so the panel shows the input image and what the run did instead
+  const drawFull=()=>{const s=set,ok=v=>v?'<b class="yes">yes</b>':'<b class="no">no</b>';
+    gaps.innerHTML=`<figure class="oref"><img src="${A}${s.id}_ref.jpg" alt="The input image for ${s.title}" loading="lazy"><figcaption>the input image (mine). Both versions started from this.</figcaption></figure>
+      <div class="ofacts"><div><span>raw shapes, stock vs add-on</span><span>${s.diff}</span></div>
+      <div><span>closed surface (no holes), raw shape</span><span>stock ${ok(s.closed[0])} · Octominer ${ok(s.closed[1])}</span></div>
+      <div><span>Octominer finishing steps</span><span>${s.fin}</span></div>${s.extra?`<p>${s.extra}</p>`:''}</div>`;};
+  const drawGaps=()=>{noteEl.textContent=NOTE[set.kind]; if(set.kind==='full')return drawFull(); const m=set.gap; if(!m){gaps.innerHTML='';return;} const red=(1-m.kept/m.base)*100,mx=m.base*1.08;
     gaps.innerHTML=`<div class="row"><span>base model</span><div class="hbar"><i style="width:${m.base/mx*100}%;background:#9aa3b5"></i></div><b>${m.base.toFixed(4)}</b></div>
       <div class="row"><span>my add-on</span><div class="hbar"><i style="width:${m.kept/mx*100}%;background:#ffb752"></i></div><b>${m.kept.toFixed(4)}</b></div>
       <div class="row"><span></span><span style="color:var(--hi);font-size:20px">${red.toFixed(1)}% closer to the target</span><span></span></div>`;};
   // each model only shows on its own side of the divider, so you never see one through the other
   const setSplit=v=>{split=K.clamp(v,0,100); box.style.setProperty('--x',split+'%'); if(mvA)mvA.style.clipPath=`inset(0 ${100-split}% 0 0)`; if(mvB)mvB.style.clipPath=`inset(0 0 0 ${split}%)`; hd.setAttribute('aria-valuenow',Math.round(split));};
   const labels=()=>{lL.textContent='◀ '+NAME[pair[0]]; lR.textContent=NAME[pair[1]]+' ▶'; lL.style.setProperty('--t',`rgb(${TINT[pair[0]].slice(0,3).map(v=>v*255|0)})`); lR.style.setProperty('--t',`rgb(${TINT[pair[1]].slice(0,3).map(v=>v*255|0)})`);};
-  const tint=(mv,v)=>{try{const m=mv.model&&mv.model.materials[0]; if(m){m.pbrMetallicRoughness.setBaseColorFactor(TINT[v]); m.pbrMetallicRoughness.setRoughnessFactor(.7);}}catch(e){}};
+  const tint=(mv,v)=>{if(TEXTURED.has(v))return; try{const m=mv.model&&mv.model.materials[0]; if(m){m.pbrMetallicRoughness.setBaseColorFactor(TINT[v]); m.pbrMetallicRoughness.setMetallicFactor(1); m.pbrMetallicRoughness.setRoughnessFactor(.7);}}catch(e){}};
   // whichever half you drag, the other copies its camera exactly, so both halves always line up
   const sync=(from=mvA,to=mvB)=>{if(!mvA||!mvB||!mvA.loaded||!mvB.loaded||syncing)return; syncing=true;
     try{to.cameraOrbit=from.getCameraOrbit().toString(); to.cameraTarget=from.getCameraTarget().toString(); to.fieldOfView=from.getFieldOfView()+'deg'; to.jumpCameraToGoal();}catch(e){} syncing=false;};
-  const load=()=>{labels(); drawGaps(); if(!mvA)return; msg.hidden=false; msg.textContent='loading 3D models…';
-    const keep=mvA.loaded?{o:mvA.getCameraOrbit().toString(),t:mvA.getCameraTarget().toString(),f:mvA.getFieldOfView()}:null;
-    mvA.dataset.keep=keep?JSON.stringify(keep):''; mvA.src=`${A}${set.id}_${pair[0]}.glb`; mvB.src=`${A}${set.id}_${pair[1]}.glb`;};
-  el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{set=SETS.find(s=>s.id===b.dataset.ch); el.querySelectorAll('[data-ch]').forEach(x=>x.classList.toggle('on',x===b)); drawPairs(); load();});
+  // keepCam: switching what's compared keeps your camera; switching to another model reframes it
+  const load=(keepCam=true)=>{labels(); drawGaps(); if(!mvA)return; msg.hidden=false; msg.textContent='loading 3D models…';
+    const keep=keepCam&&mvA.loaded?{o:mvA.getCameraOrbit().toString(),t:mvA.getCameraTarget().toString(),f:mvA.getFieldOfView()}:null;
+    // only a changed src fires 'load', so wait for just those (re-picking what's shown, or a pair that keeps one side, used to hang here)
+    const a=`${A}${set.id}_${pair[0]}.glb`,b=`${A}${set.id}_${pair[1]}.glb`; need=(mvA.src!==a)+(mvB.src!==b);
+    got=0; if(!need){msg.hidden=true; return;}
+    mvA.dataset.keep=keep?JSON.stringify(keep):''; mvA.src=a; mvB.src=b;};
+  el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{set=SETS.find(s=>s.id===b.dataset.ch); el.querySelectorAll('[data-ch]').forEach(x=>x.classList.toggle('on',x===b)); drawPairs(); load(false);});
   // dragging the divider
   let drag=false;
   const at=e=>{const r=box.getBoundingClientRect(); setSplit((e.clientX-r.left)/r.width*100);};
@@ -309,7 +341,7 @@ function viewer(S,el,A){
       if(!main){mv.setAttribute('aria-hidden','true'); mv.style.pointerEvents='auto';}
       mv.setAttribute('shadow-intensity','1'); mv.setAttribute('exposure','1.1'); mv.setAttribute('alt','3D model from the training experiment'); return mv;};
     mvA=make(true); mvB=make(false); mvB.classList.add('cmp-top');
-    let n=0; const ready=()=>{if(++n<2)return; n=0; msg.hidden=true;
+    const ready=()=>{if(++got<need)return; got=0; msg.hidden=true;
       if(mvA.dataset.keep){const k=JSON.parse(mvA.dataset.keep); mvA.cameraOrbit=k.o; mvA.cameraTarget=k.t; mvA.fieldOfView=k.f+'deg'; mvA.jumpCameraToGoal();}
       requestAnimationFrame(sync);};
     S.on(mvA,'load',()=>{tint(mvA,pair[0]);ready();}); S.on(mvB,'load',()=>{tint(mvB,pair[1]);ready();});

@@ -241,6 +241,14 @@
 .gapbars{display:grid;gap:6px}
 .gapbars .row{display:grid;grid-template-columns:90px 1fr 70px;gap:8px;align-items:center;font-size:16px;color:var(--dim)}
 .gapbars .row b{font-weight:400;color:var(--hi);text-align:right}
+.oref{margin:0;display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:end}
+.oref img{display:block;height:150px;width:auto;max-width:150px;object-fit:contain;border:1px solid var(--line);background:#1f1f1f}
+.oref figcaption{font-size:16px;color:var(--dim)}
+.ofacts{display:grid;gap:6px;font-size:16px;color:var(--dim)}
+.ofacts div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px}
+.ofacts div span:last-child{color:var(--hi)}
+.ofacts p{margin:0}
+.ofacts .yes{font-weight:400;color:var(--ok)} .ofacts .no{font-weight:400;color:var(--bad)}
 .mvbox.cmp model-viewer.cmp-top{pointer-events:none}
 .cmp-h{position:absolute;top:0;bottom:0;left:var(--x,50%);width:36px;transform:translateX(-50%);cursor:ew-resize;z-index:3;touch-action:none;outline:none}
 .cmp-h i{position:absolute;left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);background:#fff;box-shadow:0 0 6px rgba(0,0,0,.7)}
