@@ -1,45 +1,51 @@
-// Octominer: a rig you can run, a model you can split, a race you can guess, a crash you can watch,
-// 3D results you can drag, and a keep-or-reject quiz. Measured numbers come from the project's evidence files;
-// anything simplified is labelled as a toy model on the page.
+// Octominer: a rig you can run (or step through), a model you can split, a race you can guess, a crash you can watch,
+// 3D results you can compare side by side, and a keep-or-reject quiz. Measured numbers come from the project's
+// evidence files; anything simplified is labelled as a toy model on the page.
 (()=>{
 'use strict';
 const K=window.KIT;
 const GB=8192; // MiB per card
 
+// plain words first; the measured numbers are unchanged
 const QUIZ=[
-  {n:'Early compact denoiser',what:'A small custom model trained on a tiny 8-object set.',ev:[['training loss','better','good'],['held-out objects','worse','badv']],keep:false,
-    why:"Overfitting. It memorized its 8 training objects: lower training loss, worse results on anything new. It became a lesson, not a model."},
-  {n:'Early Mini character adapter',what:'786,432 trainable parameters on top of the frozen Hunyuan3D-2.0 Mini model.',ev:[['surface gap, 3 test characters','4.19% lower','good'],['wizard alone','9.2% lower','good']],keep:true,
-    why:"Kept, at strength 0.25. A real improvement, but a narrow one: three characters, with settings picked on those same cases."},
-  {n:'Multiview fuser',what:'A trained view-combiner (262,400 parameters) meant to use front and back images together.',ev:[['feature-prediction loss','lower','good'],['one tested generation','26% worse','badv']],keep:false,
-    why:"Rejected. Lower loss didn't mean better meshes, and control tests didn't show it really learned to use the extra view."},
-  {n:'Nov 18 shape continuation',what:'800 more training updates (about 2.5 hours) on the production adapter.',ev:[['surface-error gain','0.0797%','good'],['my acceptance bar','0.1%','badv']],keep:false,
-    why:"Rejected. It improved, but by less than the 0.1% bar I set before running it, so the earlier model stayed."},
-  {n:'Native paint output head',what:'11,524 parameters of the texture network, trained on CC0 props.',ev:[['held-out denoising error','0.447% better','good'],['fresh generations (colour error)','0.305% worse','badv']],keep:false,
-    why:"Rejected. It passed the training metric and failed the test that matters: making new textures. The original paint weights stayed."},
-  {n:'Native 2.1 adapter, step 2500',what:'1,892,352 trainable parameters, frozen backbone, 53 training objects.',ev:[['surface gap on validation meshes','0.178% lower','good'],['generated-mesh checks','passed','good']],keep:true,
-    why:"Kept as the production adapter. A small gain, but it cleared every check, including on actual generated geometry."}
+  {n:'Early small model',what:'A small model of my own, trained on just 8 objects.',ev:[['score on its 8 training objects','better','good'],['score on objects it had never seen','worse','badv']],keep:false,
+    why:"Rejected. It memorized its 8 training objects (that's called overfitting): better on what it had seen, worse on anything new. It became a lesson, not a model."},
+  {n:'First character add-on',what:'A small add-on (786,432 adjustable numbers) trained on top of Hunyuan3D-2.0 Mini, which itself stayed frozen.',ev:[['shape error on 3 test characters','4.19% lower','good'],['shape error on the wizard alone','9.2% lower','good']],keep:true,
+    why:"Kept, at 25% strength. A real improvement, but a narrow one: only three characters, and I picked its settings using those same three."},
+  {n:'Front + back combiner',what:'A trained part (262,400 numbers) meant to use a front picture and a back picture together.',ev:[['its training score','better','good'],['the one 3D model I tested it on','26% worse','badv']],keep:false,
+    why:"Rejected. A better training score didn't give better 3D models, and when I fed it a wrong or blank back picture on purpose, the results barely changed: it wasn't really using the extra view."},
+  {n:'More training (Nov 18)',what:'800 more training steps (about 2.5 hours) on top of the add-on I was already using.',ev:[['how much the shape error improved','0.0797%','good'],['the bar I set before running it','0.1%','badv']],keep:false,
+    why:"Rejected. It did improve, but by less than the 0.1% bar I'd set in advance, so the earlier version stayed."},
+  {n:'Texture-painting tweak',what:'Retrained the last layer of the texture network (11,524 numbers) on free-to-use 3D props.',ev:[['its training test','0.447% better','good'],['colour error on brand-new textures','0.305% worse','badv']],keep:false,
+    why:"Rejected. It passed its training test and failed the test that matters: painting new textures. The original version stayed."},
+  {n:'Final add-on (training step 2,500)',what:'1,892,352 adjustable numbers on top of the frozen Hunyuan3D 2.1 model, trained on 53 objects.',ev:[['shape error on test meshes it never trained on','0.178% lower','good'],['checks on real generated 3D models','passed','good']],keep:true,
+    why:"Kept, and it's the one Octominer uses. A small gain, but it passed every check, including on real generated 3D models."}
 ];
 const TL=[
   ['Oct 28','Hardware investigation and first experiments','The first look at what the donated rig could actually do.'],
-  ['Nov 4','A compact model overfits','Lower training loss, worse on new objects. Lesson learned.'],
-  ['Nov 5','First adapter beats the baseline','4.19% lower surface gap on three test characters.',1],
-  ['Nov 6','The model is split across two GPUs','1,892,352 trainable parameters on 8 GB cards.',1],
-  ['Nov 7','8.5-hour training run','It stopped when a storage link dropped. Checkpoints were safe.'],
-  ['Nov 12','Multiview experiment','A trained view-combiner, with negative controls. Not promoted.'],
-  ['Nov 13','The web studio grows up','Progress, angle labels and clearer failure reasons.'],
-  ['Nov 17','Memory crash found and fixed','A full Maximum-quality run finishes under the 10 GB cap.',1],
-  ['Nov 18','Two candidates fail promotion','Both looked good on loss. Both were rejected.'],
-  ['Nov 19','Dagger study and production gates','Reference-guided artwork gains; a regression rejected.'],
-  ['Nov 20','Second memory fix + 293-link chain','A material-copy crash fixed; a chain rebuilt link by link.',1],
-  ['Nov 24','PBR material exports','Colour, roughness, metal and normal maps you can download.'],
-  ['Nov 26','4K colour and 2K normal exports','Matched comparisons and a bounded shape experiment.'],
-  ['Nov 28','Storage recovered and verified','Filesystem and hash checks repeated after a link failure.'],
+  ['Nov 4','A small model overfits','Better on its training objects, worse on new ones. Lesson learned.'],
+  ['Nov 5','First add-on beats the base model','4.19% lower shape error on three test characters.',1],
+  ['Nov 6','The model is split across two GPUs','1,892,352 trainable numbers on 8 GB cards.',1],
+  ['Nov 7','8.5-hour training run','It stopped when a storage link dropped. The saved checkpoints were safe.'],
+  ['Nov 12','Front + back experiment','A trained view-combiner, tested with deliberately wrong inputs. Not used.'],
+  ['Nov 13','The web studio grows up','Progress, camera-angle labels and clearer failure reasons.'],
+  ['Nov 17','Memory crash found and fixed','A full Maximum-quality run finishes under the 10 GB memory limit.',1],
+  ['Nov 18','Two candidates fail review','Both looked good on training scores. Both were rejected.'],
+  ['Nov 19','Dagger study and quality gates','Better results from reference artwork; a step backwards rejected.'],
+  ['Nov 20','Second memory fix + a 293-link chain','A crash from copying textures fixed; a chain model rebuilt link by link.',1],
+  ['Nov 24','Realistic material exports','Colour, roughness, metal and surface-detail maps you can download.'],
+  ['Nov 26','4K colour and 2K surface-detail exports','Matched comparisons and a careful shape experiment.'],
+  ['Nov 28','Storage recovered and verified','Disk checks and file fingerprints repeated after a link failure.'],
   ['Nov 29','First full Maximum blade','18.7 minutes, 200,000 triangles, 4K colour.',1],
-  ['Dec 2','Cleaner input, better outline','Outline overlap up from 72.6% to 82.5% on one test.']
+  ['Dec 2','Cleaner input, better outline','Outline match up from 72.6% to 82.5% on one test.']
 ];
-const MINI={ // early-mini-validation.csv: mean surface gap to the reference mesh (lower = closer)
-  wizard:{base:.031064,kept:.028197},kimono:{base:.026630,kept:.026336},hero:{base:.031749,kept:.031164}};
+// results sets. v: which versions exist (reference = the target shape); gap: mean surface gap to the target (lower = closer)
+const SETS=[
+  {id:'wizard',label:'wizard',v:['reference','baseline','kept'],gap:{base:.031064,kept:.028197}},
+  {id:'kimono',label:'kimono',v:['reference','baseline','kept'],gap:{base:.026630,kept:.026336}},
+  {id:'hero',label:'hero',v:['reference','baseline','kept'],gap:{base:.031749,kept:.031164}}];
+const TINT={reference:[.42,.82,.58,1],baseline:[.5,.58,.78,1],kept:[1,.62,.2,1]};
+const NAME={reference:'target shape',baseline:'base model',kept:'my add-on'};
 
 window.RICH['octominer']=(root,{BASE})=>{
   const S=K.scope(), A=BASE+'assets/octo/';
@@ -47,36 +53,36 @@ window.RICH['octominer']=(root,{BASE})=>{
   const fan='<svg viewBox="0 0 40 40" aria-hidden="true"><g>'+[0,72,144,216,288].map(r=>`<path transform="rotate(${r} 20 20)" d="M20 20 C 17 12, 18 5, 24 3 C 27 9, 25 15, 20 20Z"/>`).join('')+'</g><circle cx="20" cy="20" r="4"/></svg>';
   root.innerHTML=`
   <section class="rv"><div class="stats">
-    <div class="stat"><b data-n="5">0</b><span>donated RTX 3070 Ti cards</span></div>
-    <div class="stat"><b data-n="8">0</b><span>GB per card (not shared)</span></div>
+    <div class="stat"><b data-n="5">0</b><span>donated RTX 3070 Ti graphics cards</span></div>
+    <div class="stat"><b data-n="8">0</b><span>GB of memory per card (not shared)</span></div>
     <div class="stat"><b data-n="2">0</b><span>CPU cores driving it all</span></div>
-    <div class="stat"><b data-n="1892352">0</b><span>adapter parameters trained</span></div></div></section>
+    <div class="stat"><b data-n="1892352">0</b><span>numbers my add-on learned</span></div></div></section>
 
-  <section class="rwin rv" id="rig"><div class="rbar"><span>run_job.sh</span><span class="dim">measured memory peaks from a real run · sped up</span></div>
+  <section class="rwin rv" id="rig"><div class="rbar"><span>run_job.sh</span><span class="dim">memory numbers measured on a real run · sped up</span></div>
     <div class="rbody">
-      <div class="rhead"><h2>Run a job on the rig</h2><p>This is the machine: a crypto-mining board with five 8 GB cards, a 2-core CPU, and PCIe Gen1 ×1 links (each card gets a straw, not a pipe). Press run and watch where the work goes.</p></div>
+      <div class="rhead"><h2>Run a job on the rig</h2><p>This is the machine: an old crypto-mining board with five 8 GB graphics cards (GPUs), a 2-core CPU, and the slowest possible connection to each card (PCIe Gen1 ×1: each card gets a straw, not a pipe). Run the whole job, or step through it one stage at a time.</p></div>
       <div class="rig">
         <div class="gpus">${[0,1,2,3,4].map(i=>`<div class="gpu" data-g="${i}"><span class="gn">GPU ${i}</span><div class="fan">${fan}</div><div class="vram"><em style="bottom:100%"></em><i></i><b>idle</b></div><span class="gm">3070 Ti · 8 GB</span></div>`).join('')}</div>
-        <div class="host"><div><b>CPU · 2 cores</b>Pentium G4400T<div class="bar"><i id="cpu"></i></div></div><div><b>worker memory</b>10 GB budget<div class="bar"><i id="ram"></i></div></div><div><b>links</b>PCIe Gen1 ×1 per card</div></div>
-        <div class="pipe"><span>1 · reference</span><span>2 · shape</span><span>3 · paint</span><span>4 · finish</span><span>5 · export</span></div>
-        <p class="rigmsg" aria-live="polite">Press run. (A real Maximum-quality job took 18.7 minutes; this plays it in about 12 seconds.)</p>
-        <div><button class="tbtn" id="run" style="font-size:24px;padding:4px 22px">▶ run a job</button></div>
+        <div class="host"><div><b>CPU · 2 cores</b>Pentium G4400T<div class="bar"><i id="cpu"></i></div></div><div><b>system memory for the job</b>10 GB limit<div class="bar"><i id="ram"></i></div></div><div><b>links to the cards</b>PCIe Gen1 ×1 each</div></div>
+        <div class="pipe" role="group" aria-label="Job stages">${['reference','shape','paint','finish','export'].map((s,i)=>`<button data-st="${i}">${i+1} · ${s}</button>`).join('')}</div>
+        <p class="rigmsg" aria-live="polite">A real Maximum-quality job took 18.7 minutes. Press run to watch it in about 20 seconds, or use next step to go stage by stage. (Memory is shown in MiB, which is about the same as megabytes.)</p>
+        <div class="rigctl"><button class="tbtn big" id="run">▶ run the whole job</button><button class="tbtn" id="prev" aria-label="Previous stage">‹ back</button><span class="stepn" id="stepn">stage 0 / 5</span><button class="tbtn" id="next">next stage ›</button><button class="tbtn" id="snd">🔊 fan sound on</button></div>
       </div>
     </div></section>
 
-  <section class="rwin rv" id="split"><div class="rbar"><span>split_model.py</span><span class="dim">a toy model, calibrated so the real cut matches the measured peaks</span></div>
+  <section class="rwin rv" id="split"><div class="rbar"><span>split_model.py</span><span class="dim">a toy model, calibrated so the real cut matches the measured memory</span></div>
     <div class="rbody">
-      <div class="rhead"><h2>Where do you cut the model?</h2><p>Hunyuan3D's shape network is a stack of 21 transformer blocks, and the whole thing doesn't fit on one 8 GB card. So I cut it in two: the first blocks run on GPU 0 and the rest on GPU 1. Drag the cut.</p></div>
+      <div class="rhead"><h2>Where do you cut the model?</h2><p>Hunyuan3D's shape network is a stack of 21 layers (transformer blocks), and the whole thing doesn't fit in one 8 GB card's memory. So I cut it in two: the first layers run on GPU 0 and the rest on GPU 1. Drag the cut.</p></div>
       <div class="split">
         <div class="blocks" aria-hidden="true">${Array.from({length:21},()=>'<i></i>').join('')}</div>
-        <div class="ctl"><label>blocks on GPU 0 <b id="cutv"></b></label><input type="range" id="cut" min="0" max="21" step="1" value="10" aria-label="Blocks on GPU 0"></div>
+        <div class="ctl"><label>layers on GPU 0 <b id="cutv"></b></label><input type="range" id="cut" min="0" max="21" step="1" value="10" aria-label="Layers on GPU 0"></div>
         <div class="duo">
           <div class="gpu"><span class="gn">GPU 0</span><div class="hbar" id="h0"><em style="left:100%"></em><i></i><b></b></div></div>
           <div class="gpu"><span class="gn">GPU 1</span><div class="hbar g1" id="h1"><em style="left:100%"></em><i></i><b></b></div></div>
         </div>
         <p class="oom" id="oom"></p>
         <div class="seg"><button class="tbtn" id="one">try it on one card</button><button class="tbtn" id="real">jump to my real split (17 / 4)</button></div>
-        <p class="rnote">Measured on a real Maximum run: 5,224 MiB on GPU 0 and 3,120 MiB on GPU 1. A test on small tensors showed the split model gives exactly the same output as the unsplit one (zero difference).</p>
+        <p class="rnote">Measured on a real Maximum run: 5,224 MiB on GPU 0 and 3,120 MiB on GPU 1. A test showed the split model gives exactly the same output as the unsplit one.</p>
       </div>
     </div></section>
 
@@ -89,36 +95,40 @@ window.RICH['octominer']=(root,{BASE})=>{
         <div class="lane"><span>2 GPUs</span><div class="hbar g1" id="l2"><i style="width:0"></i><b></b></div><span id="r2">—</span></div>
       </div>
       <p class="verdict" id="verdict" aria-live="polite"></p>
-      <p class="rnote" id="why" hidden>Two cards finished 2.82 samples a second against one card's 3.00. Every update, the two cards had to sync their gradients over the thin mining-board links, and that alone took 0.15 s. So I stopped expecting speed from more cards and used them to make big models <i>fit</i> instead.</p>
+      <p class="rnote" id="why" hidden>Two cards got through 2.82 training examples a second, against one card's 3.00. After every training step the two cards had to share what they'd learned over the thin mining-board links, and that alone took 0.15 s. So I stopped expecting speed from more cards and used them to make big models <i>fit</i> instead.</p>
     </div></section>
 
   <section class="rwin rv" id="mem"><div class="rbar"><span>memory_watch.log</span><span class="dim">illustration of the bug · the real measurement is one click away</span></div>
     <div class="rbody">
-      <div class="rhead"><h2>The crash that wasn't the GPU</h2><p>Jobs kept dying and it looked like the graphics cards ran out of memory. They hadn't. Each stage left its memory behind, so by the last stage the worker hit its 10 GB system-memory limit and Linux killed it. Run both versions:</p></div>
+      <div class="rhead"><h2>The crash that wasn't the GPU</h2><p>Jobs kept dying, and it looked like the graphics cards had run out of memory. They hadn't. Each stage left its memory behind, so by the last stage the job hit its 10 GB system-memory limit and Linux killed it (an "out of memory" or OOM kill). Run both versions:</p></div>
       <div class="seg"><button class="tbtn" data-mem="old">▶ old pipeline</button><button class="tbtn" data-mem="new">▶ fixed pipeline</button><button class="tbtn" id="realmem">show the real measurement</button></div>
       <div class="memsim"><canvas></canvas></div>
-      <img id="memimg" src="${BASE}assets/img/octo-memory.jpg" alt="Measured memory during the fixed pipeline: worker memory stays well under the 10 GB cap, zero OOM kills" style="width:100%;border:1px solid var(--line)" hidden loading="lazy">
-      <p class="rnote">The fix: run each stage in a fresh process so the AI models' memory is actually released, and stop copying a 4K texture for every one of thousands of mesh patches. The image quality and the 10 GB limit stayed the same.</p>
+      <img id="memimg" src="${BASE}assets/img/octo-memory.jpg" alt="Measured memory during the fixed pipeline: it stays well under the 10 GB limit, with zero out-of-memory kills" style="width:100%;border:1px solid var(--line)" hidden loading="lazy">
+      <p class="rnote">The fix: run each stage as its own fresh program, so the AI models' memory is really handed back when the stage ends, and stop making a copy of a 4K texture for every one of thousands of little mesh pieces. Same image quality, same 10 GB limit.</p>
     </div></section>
 
-  <section class="rwin rv" id="m3d"><div class="rbar"><span>results_viewer</span><span class="dim">drag to spin · scroll to zoom · real outputs from my adapter experiment</span></div>
+  <section class="rwin rv" id="m3d"><div class="rbar"><span>results_viewer</span><span class="dim">drag the divider to compare · drag the model to spin · real outputs</span></div>
     <div class="rbody">
-      <div class="rhead"><h2>Did training actually help?</h2><p>The same characters generated by the base model and by the model with my first trained adapter, next to the target shape. Flip between them and look for the difference. Then check the numbers.</p></div>
+      <div class="rhead"><h2>Did training actually help?</h2><p>The same characters made by the base model and by the model with my first trained add-on (a small set of extra numbers trained on top of the frozen model), next to the target shape. Drag the divider across the model to compare them side by side.</p></div>
       <div class="oct3d">
-        <div class="mvbox" id="mvo"><div class="mvmsg">loading 3D model…</div><div class="mvtag"></div><div class="mvhint">drag to spin</div></div>
+        <div class="mvbox cmp" id="mvo"><div class="mvmsg">loading 3D models…</div>
+          <div class="cmp-l"></div><div class="cmp-r"></div>
+          <div class="cmp-h" role="slider" tabindex="0" aria-label="Comparison divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i></i><b>⇆</b></div>
+          <div class="mvhint">drag the model to spin</div></div>
         <div style="display:grid;gap:12px;align-content:start">
-          <div class="ctl"><label>character</label><div class="seg" id="chars"><button class="tbtn on" data-ch="wizard">wizard</button><button class="tbtn" data-ch="kimono">kimono</button><button class="tbtn" data-ch="hero">hero</button></div></div>
-          <div class="ctl"><label>version</label><div class="seg" id="vers"><button class="tbtn" data-v="reference">target</button><button class="tbtn on" data-v="baseline">base model</button><button class="tbtn" data-v="kept">my adapter</button></div></div>
-          <button class="tbtn" id="flipab">⇄ auto-flip base ↔ adapter</button>
+          <div class="ctl"><label>character</label><div class="seg" id="chars">${SETS.map((s,i)=>`<button class="tbtn${i?'':' on'}" data-ch="${s.id}">${s.label}</button>`).join('')}</div></div>
+          <div class="ctl"><label>compare</label><div class="seg" id="pairs"></div></div>
+          <button class="tbtn" id="sweep">⇄ sweep the divider</button>
           <div class="gapbars" id="gaps"></div>
-          <p class="rnote">Surface gap: the average distance from the generated surface to the target's (lower is closer). The targets are free CC0 character models, not AI output. Built on Tencent's pretrained Hunyuan3D models.</p>
+          <p class="rnote">Shape error here is the surface gap: the average distance from the generated surface to the target's (lower is closer). The targets are free-to-use (CC0) character models, not AI output. Built on Tencent's pretrained Hunyuan3D models.</p>
         </div>
       </div>
     </div></section>
 
   <section class="rwin rv" id="quiz"><div class="rbar"><span>promote_or_reject?</span><span class="dim">six real training candidates</span></div>
     <div class="rbody">
-      <div class="rhead"><h2>Keep it or reject it?</h2><p>Training a model is easy. Knowing whether it got better is the hard part. Here's the evidence I had for six real candidates. You decide, then see what I did.</p></div>
+      <div class="rhead"><h2>Keep it or reject it?</h2><p>Training a model is easy. Knowing whether it actually got better is the hard part. Here's the evidence I had for six real candidates. You decide, then see what I did.</p>
+        <p class="rnote"><b class="qkey good">green</b> = evidence that looks good · <b class="qkey badv">red</b> = evidence that looks bad · "shape error" = how far a generated 3D surface is from the real one (lower is better)</p></div>
       <div class="quiz"><div class="qprog">${QUIZ.map(()=>'<i></i>').join('')}</div><div id="qbox"></div></div>
     </div></section>
 
@@ -137,31 +147,50 @@ window.RICH['octominer']=(root,{BASE})=>{
   return ()=>{S.dispose();K.sfx.stop();};
 };
 
-/* ---------- 1. the rig ---------- */
+/* ---------- 1. the rig: run it, or step through it ---------- */
 function rig(S,el){
-  const cards=[...el.querySelectorAll('.gpu')],steps=[...el.querySelectorAll('.pipe span')],msg=el.querySelector('.rigmsg'),btn=el.querySelector('#run');
-  const cpu=el.querySelector('#cpu'),ram=el.querySelector('#ram');
-  const setGpu=(i,mib)=>{const c=cards[i],v=c.querySelector('.vram'),f=c.querySelector('.fan svg');
-    v.querySelector('i').style.height=(mib/GB*100)+'%'; v.querySelector('b').textContent=mib?K.fmt(mib)+' MiB':'idle';
-    c.classList.toggle('busy',mib>0); f.style.animation=mib?`spin ${(1.4-mib/GB).toFixed(2)}s linear infinite`:'spin 6s linear infinite';};
+  const cards=[...el.querySelectorAll('.gpu')],steps=[...el.querySelectorAll('.pipe button')],msg=el.querySelector('.rigmsg'),btn=el.querySelector('#run');
+  const cpu=el.querySelector('#cpu'),ram=el.querySelector('#ram'),stepn=el.querySelector('#stepn'),sndB=el.querySelector('#snd');
   const PH=[
-    {t:0,step:0,gpu:[0,0,0,0,0],cpu:15,ram:10,m:'A reference image goes in. Its settings and seed are recorded so the run can be repeated.'},
-    {t:1.4,step:1,gpu:[5224,3120,0,0,0],cpu:35,ram:25,m:'Shape: the 3D network is split across GPU 0 and GPU 1. Measured peaks: 5,224 and 3,120 MiB.'},
-    {t:4.6,step:2,gpu:[4142,1760,2189,0,0],cpu:40,ram:30,m:'Paint: textures come from a separate phase spread over three cards (4,142 / 1,760 / 2,189 MiB).'},
-    {t:7.8,step:3,gpu:[0,0,0,0,0],cpu:100,ram:47,m:'Finish: upscaling, gap filling and normal baking on the CPU, within the 10 GB budget (up to ~4.8 GB measured).'},
-    {t:10.6,step:4,gpu:[0,0,0,0,0],cpu:10,ram:8,m:'Done: a GLB with 200,000 triangles, 4K colour and 2K normal maps. GPUs 3 and 4 sat this one out: not every phase needs every card.'}];
-  let t0=0,running=false,ph=-1;
-  const apply=k=>{const p=PH[k]; p.gpu.forEach((m,i)=>setGpu(i,m)); cpu.style.width=p.cpu+'%'; ram.style.width=p.ram+'%'; msg.textContent=p.m;
-    steps.forEach((s,i)=>{s.classList.toggle('on',i===p.step);s.classList.toggle('done',i<p.step||(k===PH.length-1&&i<=p.step));}); K.sfx.blip(300+k*90,.07,.06,'triangle');};
-  cards.forEach((_,i)=>setGpu(i,0));
-  btn.onclick=()=>{running=true;t0=performance.now();ph=-1;btn.disabled=true;btn.textContent='running…';};
-  S.loop(el,(dt,now)=>{if(!running)return; const t=(now-t0)/1000; let k=PH.length-1; while(k>0&&PH[k].t>t)k--; if(k!==ph){ph=k;apply(k);}
-    if(t>12.6){running=false;btn.disabled=false;btn.textContent='↻ run again';}});
+    {t:0,step:0,gpu:[0,0,0,0,0],cpu:15,ram:10,m:'1 · Reference: your image goes in. Its settings and random seed are saved so the exact same run can be repeated later.'},
+    {t:3,step:1,gpu:[5224,3120,0,0,0],cpu:35,ram:25,m:'2 · Shape: the 3D network is too big for one card, so it runs split across GPU 0 and GPU 1. Their fans spin up. Measured peaks: 5,224 and 3,120 MiB.'},
+    {t:8.4,step:2,gpu:[4142,1760,2189,0,0],cpu:40,ram:30,m:'3 · Paint: the textures come from a separate network, spread over three cards (4,142 / 1,760 / 2,189 MiB).'},
+    {t:13.8,step:3,gpu:[0,0,0,0,0],cpu:100,ram:47,m:'4 · Finish: the GPUs go quiet and the little 2-core CPU does the rest: sharpening the texture, filling gaps and baking in surface detail, inside the 10 GB limit (up to about 4.8 GB measured).'},
+    {t:18.6,step:4,gpu:[0,0,0,0,0],cpu:10,ram:8,m:'5 · Done: a 3D model file (GLB) with 200,000 triangles, a 4K colour texture and a 2K surface-detail map. GPUs 3 and 4 sat this one out: not every stage needs every card.'}];
+  const END=22;
+  let t0=0,running=false,ph=-1,booting=0,fanS=null,soundOn=true;
+  const fanSound=()=>{if(!soundOn)return null; if(!fanS)fanS=K.sfx.fan(); return fanS;};
+  const setGpu=(i,mib,boot)=>{const c=cards[i],v=c.querySelector('.vram'),f=c.querySelector('.fan svg');
+    v.querySelector('i').style.height=(mib/GB*100)+'%'; v.querySelector('b').textContent=boot?'booting':mib?K.fmt(mib)+' MiB':'idle';
+    c.classList.toggle('busy',mib>0||boot); f.style.animation=boot?'spin .25s linear infinite':mib?`spin ${(1.2-mib/GB*.9).toFixed(2)}s linear infinite`:'spin 6s linear infinite';};
+  const load=p=>p.gpu.reduce((a,m)=>a+m,0)/(GB*2.2); // how hard the fans are working, 0..1
+  const apply=(k,quiet)=>{ph=k; const p=PH[k]; p.gpu.forEach((m,i)=>setGpu(i,m)); cpu.style.width=p.cpu+'%'; ram.style.width=p.ram+'%'; msg.textContent=p.m;
+    stepn.textContent=`stage ${k+1} / ${PH.length}`;
+    steps.forEach((s,i)=>{s.classList.toggle('on',i===p.step);s.classList.toggle('done',i<p.step);});
+    const f=fanSound(); if(f)f.set(Math.min(1,.12+load(p)),1.4);
+    if(!quiet)K.sfx.blip(300+k*90,.07,.06,'triangle');};
+  // the cards boot: every fan spins flat out for a moment, then settles (like a real rig powering on)
+  const boot=()=>{booting=1.3; cards.forEach((_,i)=>setGpu(i,0,true)); const f=fanSound(); if(f)f.set(1,.5); msg.textContent='Powering on: every fan spins flat out for a moment, then settles.';};
+  const reset=()=>{running=false;ph=-1;cards.forEach((_,i)=>setGpu(i,0));steps.forEach(s=>s.className='');cpu.style.width=ram.style.width='0';stepn.textContent=`stage 0 / ${PH.length}`;if(fanS)fanS.set(0,1.2);};
+  const stopRun=()=>{running=false;btn.textContent='▶ run the whole job';};
+  reset();
+  btn.onclick=()=>{if(running){stopRun();return;} running=true;ph=-1;btn.textContent='❚❚ stop';boot();t0=performance.now()+booting*1000;};
+  const go=k=>{stopRun(); if(ph<0&&k>=0&&!booting){boot(); S.timeout(()=>{booting=0;apply(Math.max(0,Math.min(PH.length-1,k)));},1300); return;} if(k<0){reset();msg.textContent='Back to the start. Press next stage or run.';return;} apply(Math.min(PH.length-1,k));};
+  el.querySelector('#next').onclick=()=>go(ph+1);
+  el.querySelector('#prev').onclick=()=>go(ph-1);
+  steps.forEach(s=>s.onclick=()=>go(+s.dataset.st));
+  sndB.onclick=()=>{soundOn=!soundOn; sndB.textContent=soundOn?'🔊 fan sound on':'🔇 fan sound off'; if(!soundOn&&fanS){fanS.stop();fanS=null;} else if(soundOn&&ph>=0){const f=fanSound(); if(f)f.set(Math.min(1,.12+load(PH[ph])),.8);}};
+  S.add(()=>{if(fanS)fanS.stop();});
+  S.loop(el,(dt,now)=>{
+    if(booting>0){booting-=dt; if(booting<=0&&!running&&ph<0){booting=0;} if(booting>0)return; booting=0;}
+    if(!running)return; const t=(now-t0)/1000; if(t<0)return;
+    let k=PH.length-1; while(k>0&&PH[k].t>t)k--; if(k!==ph)apply(k);
+    if(t>END){stopRun(); btn.textContent='↻ run it again'; if(fanS)fanS.set(.05,2);}});
 }
 
 /* ---------- 2. split the model (toy model calibrated to the measured split) ---------- */
 function split(S,el){
-  const W=225,B0=1399,B1=2220; // MiB per block and fixed overhead per card: chosen so 17 blocks on GPU 0 gives 5,224 / 3,120
+  const W=225,B0=1399,B1=2220; // MiB per layer and fixed overhead per card: chosen so 17 layers on GPU 0 gives 5,224 / 3,120
   const rng=el.querySelector('#cut'),blocks=[...el.querySelectorAll('.blocks i')],oom=el.querySelector('#oom');
   const h0=el.querySelector('#h0'),h1=el.querySelector('#h1');
   let one=false;
@@ -171,7 +200,7 @@ function split(S,el){
     blocks.forEach((b,i)=>b.classList.toggle('g1',!one&&i>=k));
     const g0=one?B0+B1+21*W:B0+k*W, g1=one?0:B1+(21-k)*W;
     const o=bar(h0,g0)|bar(h1,g1);
-    oom.textContent=o?'💥 CUDA out of memory. One 8 GB card can\'t hold the whole model.':(k===17&&!one?'✓ This is my real split.':'');
+    oom.textContent=o?'💥 Out of memory (an "OOM" error): this card can\'t hold that many layers. 8 GB isn\'t enough.':(k===17&&!one?'✓ This is my real split.':'');
     if(o){h0.parentElement.classList.remove('shake');void h0.offsetWidth;h0.parentElement.classList.add('shake');K.sfx.blip(120,.25,.12,'sawtooth');}};
   rng.oninput=()=>{one=false;draw();};
   el.querySelector('#one').onclick=()=>{one=true;draw();};
@@ -182,14 +211,14 @@ function split(S,el){
 /* ---------- 3. one vs two GPUs ---------- */
 function race(S,el){
   const g=el.querySelector('#guess'),gv=el.querySelector('#gv'),go=el.querySelector('#go'),v=el.querySelector('#verdict');
-  const R1=2.9965,R2=2.8238,GOAL=24; // samples per second (early-parallel-benchmark.csv)
+  const R1=2.9965,R2=2.8238,GOAL=24; // training examples per second (early-parallel-benchmark.csv)
   const fill=(id,f,txt)=>{const h=el.querySelector(id);h.querySelector('i').style.width=(f*100)+'%';h.querySelector('b').textContent=txt;};
   const show=()=>gv.textContent=(+g.value).toFixed(2)+'× as fast'; g.oninput=show; show();
   let t0=0,on=false;
   go.onclick=()=>{on=true;t0=performance.now();v.textContent='';el.querySelector('#why').hidden=true;el.querySelector('#r1').textContent=el.querySelector('#r2').textContent='…';};
   S.loop(el,(dt,now)=>{if(!on)return; const t=(now-t0)/1000*3; // 3× speed
     const s1=Math.min(GOAL,t*R1),s2=Math.min(GOAL,t*R2);
-    fill('#l1',s1/GOAL,`${s1.toFixed(1)} samples`); fill('#l2',s2/GOAL,`${s2.toFixed(1)} samples`);
+    fill('#l1',s1/GOAL,`${s1.toFixed(1)} examples`); fill('#l2',s2/GOAL,`${s2.toFixed(1)} examples`);
     if(s1>=GOAL)el.querySelector('#r1').textContent='3.00 /s';
     if(s2>=GOAL){el.querySelector('#r2').textContent='2.82 /s'; on=false; const real=R2/R1, gs=+g.value;
       v.textContent=`Two cards were ${real.toFixed(2)}× as fast: about 6% slower. ${Math.abs(gs-real)<.1?'You nailed it.':gs>real?`You guessed ${gs.toFixed(2)}×. Most people do.`:`You guessed ${gs.toFixed(2)}×: even more pessimistic than reality!`}`;
@@ -199,7 +228,7 @@ function race(S,el){
 /* ---------- 4. the memory crash (illustration) ---------- */
 function memsim(S,el){
   const cv=el.querySelector('canvas'),W=860,H=280; let c=K.fit(cv,W,H);
-  const CAP=10, STAGES=[['shape AI',2.6,'#58c4ff'],['paint AI',3.0,'#c58cff'],['texture finish',2.4,'#ffb000'],['normal bake',2.6,'#5be39a']];
+  const CAP=10, STAGES=[['shape AI',2.6,'#58c4ff'],['paint AI',3.0,'#c58cff'],['texture finish',2.4,'#ffb000'],['surface detail',2.6,'#5be39a']];
   let mode=null,t=0,t0=0,done=false,dead=false;
   const run=m=>{mode=m;t=0;t0=performance.now();done=false;dead=false;el.querySelectorAll('[data-mem]').forEach(b=>b.classList.toggle('on',b.dataset.mem===m));};
   el.querySelectorAll('[data-mem]').forEach(b=>b.onclick=()=>run(b.dataset.mem));
@@ -211,7 +240,7 @@ function memsim(S,el){
     const s=Math.floor(tt/SD), f=(tt%SD)/SD, out=[];
     for(let i=0;i<=Math.min(s,3);i++){const ramp=i===s?Math.min(1,f*2.2):1;
       if(m==='old')out.push([i,STAGES[i][1]*ramp]);
-      else if(i===s)out.push([i,(STAGES[i][1]+1.4)*ramp*(f>.88?1-(f-.88)/.12:1)]);} // a fresh process per stage: its memory is freed when it ends
+      else if(i===s)out.push([i,(STAGES[i][1]+1.4)*ramp*(f>.88?1-(f-.88)/.12:1)]);} // a fresh program per stage: its memory is freed when it ends
     return out;};
   S.loop(cv,(dt,now)=>{
     if(mode&&!done){t=(now-t0)/1000; if(t>=SD*4){done=true;t=SD*4-.001;}}
@@ -220,9 +249,8 @@ function memsim(S,el){
     for(let g=0;g<=12;g+=2){c.beginPath();c.moveTo(X0,ys(g));c.lineTo(X1,ys(g));c.stroke();c.fillText(g+' GB',X0-6,ys(g)+5);}
     c.textAlign='center'; STAGES.forEach((s,i)=>{c.fillStyle=s[2];c.fillText(s[0],X0+(i+.5)*(X1-X0)/4,H-14);});
     c.strokeStyle='#ff5a4a'; c.setLineDash([6,5]); c.beginPath(); c.moveTo(X0,ys(CAP)); c.lineTo(X1,ys(CAP)); c.stroke(); c.setLineDash([]);
-    c.fillStyle='#ff5a4a'; c.textAlign='left'; c.fillText('10 GB worker limit',X0+6,ys(CAP)-6);
+    c.fillStyle='#ff5a4a'; c.textAlign='left'; c.fillText('10 GB memory limit for the job',X0+6,ys(CAP)-6);
     if(!mode){c.fillStyle='#bba'; c.textAlign='center'; c.font='24px VT323, monospace'; c.fillText('pick a pipeline to run',W/2,H/2); return;}
-    // draw stacked memory over time
     const N=200, dx=(X1-X0)/N;
     for(let k=0;k<N;k++){const tt=k/N*SD*4; if(tt>t)break; let base=0; const L=level(mode,tt);
       for(const [i,g] of L){const top=base+g; const capHit=mode==='old'&&top>=CAP;
@@ -230,40 +258,59 @@ function memsim(S,el){
         if(capHit&&!dead){dead=true;done=true;t=tt;K.sfx.blip(90,.4,.15,'sawtooth');}}
       c.globalAlpha=1;}
     const x=X0+Math.min(1,t/(SD*4))*(X1-X0); c.strokeStyle='#fff'; c.beginPath(); c.moveTo(x,Y0); c.lineTo(x,Y1); c.stroke();
-    c.textAlign='center'; c.font='34px VT323, monospace';
-    if(dead){c.fillStyle='#ff5a4a'; c.fillText('💥 OOM KILLED: the job dies',W/2,ys(11.2));}
-    else if(done){c.fillStyle='#5be39a'; c.fillText('✓ finished · zero OOM kills',W/2,ys(11.2));}
+    c.textAlign='center'; c.font='32px VT323, monospace';
+    if(dead){c.fillStyle='#ff5a4a'; c.fillText('💥 OUT OF MEMORY: Linux kills the job',W/2,ys(11.2));}
+    else if(done){c.fillStyle='#5be39a'; c.fillText('✓ finished · zero out-of-memory kills',W/2,ys(11.2));}
   });
 }
 
-/* ---------- 5. 3D results ---------- */
+/* ---------- 5. 3D results, compared side by side ---------- */
 function viewer(S,el,A){
-  const box=el.querySelector('#mvo'),msg=box.querySelector('.mvmsg'),tag=box.querySelector('.mvtag'),gaps=el.querySelector('#gaps');
-  let mv=null,ch='wizard',ver='baseline',flip=null;
-  const TINT={reference:[.42,.82,.58,1],baseline:[.5,.58,.78,1],kept:[1,.62,.2,1]};
-  const LBL={reference:'target shape (CC0 model)',baseline:'base model output',kept:'output with my adapter'};
-  const drawGaps=()=>{const m=MINI[ch],red=(1-m.kept/m.base)*100,mx=m.base*1.08;
+  const box=el.querySelector('#mvo'),msg=box.querySelector('.mvmsg'),gaps=el.querySelector('#gaps'),pairsEl=el.querySelector('#pairs');
+  const lL=box.querySelector('.cmp-l'),lR=box.querySelector('.cmp-r'),hd=box.querySelector('.cmp-h'),sweepB=el.querySelector('#sweep');
+  let set=SETS[0],pair=['baseline','kept'],mvA=null,mvB=null,split=50,sweeping=false,sweepT=0,syncing=false;
+  const pairs=s=>{const p=[]; if(s.v.includes('baseline')&&s.v.includes('kept'))p.push(['baseline','kept']); if(s.v.includes('reference')){if(s.v.includes('baseline'))p.push(['baseline','reference']); if(s.v.includes('kept'))p.push(['kept','reference']);} return p;};
+  const drawPairs=()=>{const ps=pairs(set); if(!ps.some(p=>p[0]===pair[0]&&p[1]===pair[1]))pair=ps[0];
+    pairsEl.innerHTML=ps.map(p=>`<button class="tbtn${p[0]===pair[0]&&p[1]===pair[1]?' on':''}" data-p="${p.join(',')}">${NAME[p[0]]} ↔ ${NAME[p[1]]}</button>`).join('');
+    pairsEl.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pair=b.dataset.p.split(',');drawPairs();load();});};
+  const drawGaps=()=>{const m=set.gap; if(!m){gaps.innerHTML='';return;} const red=(1-m.kept/m.base)*100,mx=m.base*1.08;
     gaps.innerHTML=`<div class="row"><span>base model</span><div class="hbar"><i style="width:${m.base/mx*100}%;background:#9aa3b5"></i></div><b>${m.base.toFixed(4)}</b></div>
-      <div class="row"><span>my adapter</span><div class="hbar"><i style="width:${m.kept/mx*100}%;background:#ffb752"></i></div><b>${m.kept.toFixed(4)}</b></div>
+      <div class="row"><span>my add-on</span><div class="hbar"><i style="width:${m.kept/mx*100}%;background:#ffb752"></i></div><b>${m.kept.toFixed(4)}</b></div>
       <div class="row"><span></span><span style="color:var(--hi);font-size:20px">${red.toFixed(1)}% closer to the target</span><span></span></div>`;};
-  const pick=()=>{el.querySelectorAll('[data-ch]').forEach(b=>b.classList.toggle('on',b.dataset.ch===ch)); el.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===ver));
-    tag.textContent=`${ch} · ${LBL[ver]}`; box.style.setProperty('--c',ver==='kept'?'#ffb000':ver==='reference'?'#5be39a':'#8fa0c0'); drawGaps();
-    if(mv){const orbit=mv.getCameraOrbit&&mv.loaded?mv.getCameraOrbit().toString():null; mv.dataset.keep=orbit||''; msg.hidden=false; mv.src=`${A}${ch}_${ver}.glb`;}};
-  el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{ch=b.dataset.ch;pick();});
-  el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{stopFlip();ver=b.dataset.v;pick();});
-  const fb=el.querySelector('#flipab');
-  const stopFlip=()=>{if(flip){clearInterval(flip);flip=null;fb.classList.remove('on');fb.textContent='⇄ auto-flip base ↔ adapter';}};
-  fb.onclick=()=>{if(flip)return stopFlip(); fb.classList.add('on'); fb.textContent='■ stop flipping'; ver='kept'; pick(); flip=setInterval(()=>{ver=ver==='kept'?'baseline':'kept';pick();},1600);};
-  S.add(stopFlip);
-  drawGaps(); tag.textContent=`${ch} · ${LBL[ver]}`;
+  const setSplit=v=>{split=K.clamp(v,0,100); box.style.setProperty('--x',split+'%'); if(mvB)mvB.style.clipPath=`inset(0 0 0 ${split}%)`; hd.setAttribute('aria-valuenow',Math.round(split));};
+  const labels=()=>{lL.textContent='◀ '+NAME[pair[0]]; lR.textContent=NAME[pair[1]]+' ▶'; lL.style.setProperty('--t',`rgb(${TINT[pair[0]].slice(0,3).map(v=>v*255|0)})`); lR.style.setProperty('--t',`rgb(${TINT[pair[1]].slice(0,3).map(v=>v*255|0)})`);};
+  const tint=(mv,v)=>{try{const m=mv.model&&mv.model.materials[0]; if(m){m.pbrMetallicRoughness.setBaseColorFactor(TINT[v]); m.pbrMetallicRoughness.setRoughnessFactor(.7);}}catch(e){}};
+  // the right-hand model follows the left one's camera exactly, so both halves line up
+  const sync=()=>{if(!mvA||!mvB||!mvA.loaded||!mvB.loaded||syncing)return; syncing=true;
+    try{mvB.cameraOrbit=mvA.getCameraOrbit().toString(); mvB.cameraTarget=mvA.getCameraTarget().toString(); mvB.fieldOfView=mvA.getFieldOfView()+'deg'; mvB.jumpCameraToGoal();}catch(e){} syncing=false;};
+  const load=()=>{labels(); drawGaps(); if(!mvA)return; msg.hidden=false; msg.textContent='loading 3D models…';
+    const keep=mvA.loaded?{o:mvA.getCameraOrbit().toString(),t:mvA.getCameraTarget().toString(),f:mvA.getFieldOfView()}:null;
+    mvA.dataset.keep=keep?JSON.stringify(keep):''; mvA.src=`${A}${set.id}_${pair[0]}.glb`; mvB.src=`${A}${set.id}_${pair[1]}.glb`;};
+  el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{set=SETS.find(s=>s.id===b.dataset.ch); el.querySelectorAll('[data-ch]').forEach(x=>x.classList.toggle('on',x===b)); drawPairs(); load();});
+  // dragging the divider
+  let drag=false;
+  const at=e=>{const r=box.getBoundingClientRect(); setSplit((e.clientX-r.left)/r.width*100);};
+  S.on(hd,'pointerdown',e=>{drag=true;sweeping=false;sweepB.classList.remove('on');hd.setPointerCapture(e.pointerId);e.preventDefault();});
+  S.on(hd,'pointermove',e=>{if(drag)at(e);});
+  S.on(hd,'pointerup',()=>{drag=false;});
+  S.on(hd,'keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();e.stopPropagation();setSplit(split+(e.key==='ArrowLeft'?-5:5));}});
+  sweepB.onclick=()=>{sweeping=!sweeping; sweepB.classList.toggle('on',sweeping); sweepB.textContent=sweeping?'■ stop sweeping':'⇄ sweep the divider'; sweepT=Math.asin(K.clamp((split-50)/42,-1,1));};
+  S.loop(box,dt=>{if(sweeping){sweepT+=dt*1.1; setSplit(50+42*Math.sin(sweepT));}});
+  drawPairs(); labels(); drawGaps(); setSplit(50);
   S.seen(box,()=>K.mv().then(()=>{
-    mv=document.createElement('model-viewer');
-    Object.entries({'camera-controls':'','touch-action':'pan-y','disable-pan':'','auto-rotate':'','auto-rotate-delay':'3000','rotation-per-second':'20deg','interaction-prompt':'none',
-      'shadow-intensity':'1','exposure':'1.1','camera-orbit':'30deg 75deg auto','alt':'3D model from the training experiment'}).forEach(([k,v])=>mv.setAttribute(k,v));
-    S.on(mv,'load',()=>{msg.hidden=true; try{const m=mv.model&&mv.model.materials[0]; if(m)m.pbrMetallicRoughness.setBaseColorFactor(TINT[ver]); if(m)m.pbrMetallicRoughness.setRoughnessFactor(.7);}catch(e){}
-      if(mv.dataset.keep){mv.cameraOrbit=mv.dataset.keep; mv.jumpCameraToGoal();}});
-    S.on(mv,'error',()=>{msg.hidden=false;msg.textContent='The 3D model could not load here.';});
-    box.prepend(mv); pick();
+    const make=(main)=>{const mv=document.createElement('model-viewer');
+      Object.entries(main?{'camera-controls':'','touch-action':'pan-y','disable-pan':'','auto-rotate':'','auto-rotate-delay':'3000','rotation-per-second':'20deg','interaction-prompt':'none','camera-orbit':'30deg 75deg auto'}
+        :{'interaction-prompt':'none','camera-orbit':'30deg 75deg auto','aria-hidden':'true'}).forEach(([k,v])=>mv.setAttribute(k,v));
+      mv.setAttribute('shadow-intensity','1'); mv.setAttribute('exposure','1.1'); mv.setAttribute('alt','3D model from the training experiment'); return mv;};
+    mvA=make(true); mvB=make(false); mvB.classList.add('cmp-top');
+    let n=0; const ready=()=>{if(++n<2)return; n=0; msg.hidden=true;
+      if(mvA.dataset.keep){const k=JSON.parse(mvA.dataset.keep); mvA.cameraOrbit=k.o; mvA.cameraTarget=k.t; mvA.fieldOfView=k.f+'deg'; mvA.jumpCameraToGoal();}
+      requestAnimationFrame(sync);};
+    S.on(mvA,'load',()=>{tint(mvA,pair[0]);ready();}); S.on(mvB,'load',()=>{tint(mvB,pair[1]);ready();});
+    S.on(mvA,'camera-change',sync);
+    const err=()=>{msg.hidden=false;msg.textContent='The 3D model could not load here.';};
+    S.on(mvA,'error',err); S.on(mvB,'error',err);
+    box.prepend(mvB); box.prepend(mvA); setSplit(split); load();
   }).catch(()=>{msg.textContent='3D viewing needs WebGL, which this browser has turned off.';}),.05);
 }
 
@@ -272,7 +319,7 @@ function quiz(S,el){
   const box=el.querySelector('#qbox'),prog=[...el.querySelectorAll('.qprog i')];
   let i=0,score=0;
   const render=()=>{prog.forEach((p,k)=>p.classList.toggle('cur',k===i));
-    if(i>=QUIZ.length){box.innerHTML=`<div class="qcard"><h3>You agreed with me on ${score} of ${QUIZ.length}.</h3><p class="qres">Four of six candidates were rejected, most of them after their training numbers looked good. Falling loss is a hypothesis to test, not a quality certificate.</p><div class="qbtns"><button class="tbtn" id="qr">↻ try again</button></div></div>`;
+    if(i>=QUIZ.length){box.innerHTML=`<div class="qcard"><h3>You agreed with me on ${score} of ${QUIZ.length}.</h3><p class="qres">I rejected four of the six, most of them after their training scores looked good. A better training score is a hunch to test, not proof that the model got better.</p><div class="qbtns"><button class="tbtn" id="qr">↻ try again</button></div></div>`;
       box.querySelector('#qr').onclick=()=>{i=0;score=0;prog.forEach(p=>p.className='');render();}; return;}
     const q=QUIZ[i];
     box.innerHTML=`<div class="qcard"><div class="rnote">candidate ${i+1} of ${QUIZ.length}</div><h3>${q.n}</h3><p style="margin:0">${q.what}</p>

@@ -79,6 +79,25 @@ K.sfx={
     o.type=type; o.frequency.value=freq; g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     o.connect(g).connect(c.destination); o.start(t); o.stop(t+dur+.02);
   },
+  // a computer fan: filtered noise plus a blade hum; set(0..1) spins it up or down
+  fan(){
+    const c=this.get(); if(!c)return null;
+    const len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0); let b=0;
+    for(let i=0;i<len;i++){b=(b+.02*(Math.random()*2-1))/1.02; d[i]=b*3.5;}
+    const n=c.createBufferSource(); n.buffer=buf; n.loop=true;
+    const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=250; lp.Q.value=.7;
+    const pk=c.createBiquadFilter(); pk.type='peaking'; pk.frequency.value=700; pk.gain.value=7; pk.Q.value=1.4;
+    const g=c.createGain(); g.gain.value=.0001;
+    const hum=c.createOscillator(),hg=c.createGain(),hl=c.createBiquadFilter(); hum.type='sawtooth'; hum.frequency.value=40; hl.type='lowpass'; hl.frequency.value=300; hg.gain.value=.0001;
+    n.connect(lp).connect(pk).connect(g).connect(c.destination); hum.connect(hl).connect(hg).connect(c.destination);
+    n.start(); hum.start(); let dead=false;
+    return{
+      set(v,secs=1){if(dead)return; const t=c.currentTime,k=Math.max(.05,secs/3); v=Math.max(0,Math.min(1,v));
+        g.gain.setTargetAtTime(v?.025+.12*v:.0001,t,k); lp.frequency.setTargetAtTime(220+2800*v,t,k); pk.frequency.setTargetAtTime(500+1500*v,t,k);
+        hum.frequency.setTargetAtTime(38+150*v,t,k); hg.gain.setTargetAtTime(v?.006+.02*v:.0001,t,k);},
+      stop(){if(dead)return; dead=true; const t=c.currentTime; g.gain.setTargetAtTime(.0001,t,.25); hg.gain.setTargetAtTime(.0001,t,.25); setTimeout(()=>{try{n.stop();hum.stop();}catch(e){}},1400);}
+    };
+  },
   stop(){try{this.ctx&&this.ctx.suspend();}catch(e){}}
 };
 
