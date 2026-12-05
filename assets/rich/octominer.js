@@ -40,28 +40,30 @@ const TL=[
   ['Dec 2','Cleaner input, better outline','Outline match up from 72.6% to 82.5% on one test.']
 ];
 // results sets.
-// kind 'full': one of Odin's own images, made by stock Hunyuan3D and by the whole Octominer pipeline (same seed).
+// kind 'full': one of Odin's own images, made by stock Hunyuan3D and by the whole Octominer pipeline (same image, same seeds).
 //   No target shape exists, so there's no score. closed: [stock, Octominer] raw shape is watertight (from the run's metrics).
 //   diff: how far apart the stock and add-on raw shapes are (mean sampled surface distance / model height, measured on the web copies).
-// kind 'target': a CC0 character with a known shape. gap: mean surface gap to the target (lower = closer).
+//   iou: Octominer's outline match with the image before and after its cleanup step (null: nothing to remove). Stock gets no cleanup.
+//   tris: triangles in the full-size files [stock, Octominer, earlier finish] (detail capacity, not a score). From comparison.json.
+//   'prev' is the earlier finish (the version this page showed until Dec 4), on the same add-on shape.
 const SETS=[
-  {id:'harborsteel',label:'Harborsteel',kind:'full',title:'the Harborsteel Longsword',v:['stock','final','stockraw','raw'],closed:[0,1],diff:'0.07% of its height apart, on average',
-    fin:'edges · blade · small parts · patterns · matte · surface fill',extra:'Both versions grew a flat panel beside the blade that isn\'t in the image. The blade step checked its alignment against the image, didn\'t pass, and left the sword as it was.'},
-  {id:'embercleaver',label:'Embercleaver',kind:'full',title:'Embercleaver',v:['stock','final','stockraw','raw','maskraw'],closed:[0,1],diff:'0.02% of its height apart with the same cut-out (3% with the automatic one)',
-    fin:'edges · blade · small parts · patterns · matte · surface fill',extra:'My run used a cut-out of the image I checked by hand. Stock used the automatic one, which keeps the red glow, and it turned the glow into slabs. Given the same hand-checked cut-out ("same cut-out"), stock makes practically the same shape as my add-on, so the cleaner blade comes from the cut-out and finishing, not from training.'},
-  {id:'copperwind',label:'Copperwind',kind:'full',title:'the Copperwind Courier',v:['stock','final','stockraw','raw'],closed:[1,1],diff:'0.7% of its height apart, on average',
-    fin:'hands · face · hair · clothing · patterns · matte · surface fill'},
-  {id:'aster',label:'Aster Weaver',kind:'full',title:'the Aster Weaver bust',v:['stock','final','stockraw','raw'],closed:[0,1],diff:'0.3% of its height apart, on average',
-    fin:'face · hair · clothing · patterns · matte · surface fill'},
-  {id:'ranger',label:'Ranger Hand',kind:'full',title:'the Ranger Hand study',v:['stock','final','stockraw','raw'],closed:[1,1],diff:'0.05% of its height apart, on average',
-    fin:'hands · patterns · matte · surface fill',extra:'Both versions put the hand on a flat backing board that isn\'t in the image.'},
+  {id:'harborsteel',label:'Harborsteel',kind:'full',title:'the Harborsteel Longsword',v:['stock','final','prev','stockraw','raw'],closed:[0,1],diff:'0.07% of its height apart, on average',
+    iou:[.5396,.9266],tris:[100852,74292,105172],extra:'Both versions grew a flat slab beside the blade that isn\'t in the image. The cleanup removed it from mine; stock keeps it, because it gets no cleanup here. The corrected finish also brings back the metal reflections. These are finishing repairs, not a training gain.'},
+  {id:'embercleaver',label:'Embercleaver',kind:'full',title:'Embercleaver',v:['stock','final','prev','stockraw','raw','maskraw'],closed:[0,1],diff:'0.02% of its height apart with the same cut-out (3% with the automatic one)',
+    iou:[.9180,null],tris:[114328,114592,114592],extra:'Both finished versions now start from the same hand-checked cut-out of the image. Given that cut-out, stock makes practically the same shape as my add-on ("shape only, same cut-out"). The corrected finish makes the red and gold ornament clearer; the blade edges are still soft.'},
+  {id:'copperwind',label:'Copperwind',kind:'full',title:'the Copperwind Courier',v:['stock','final','prev','stockraw','raw'],closed:[1,1],diff:'0.7% of its height apart, on average',
+    iou:[.8949,.8953],tris:[303506,304078,200000],extra:'The corrected finish keeps the whole generated surface through painting instead of capping it. Fine speckling in the texture and the character\'s small details still need work.'},
+  {id:'aster',label:'Aster Weaver',kind:'full',title:'the Aster Weaver bust',v:['stock','final','prev','stockraw','raw'],closed:[0,1],diff:'0.3% of its height apart, on average',
+    iou:[.9246,.9258],tris:[1485834,1485336,200000],extra:'Stock and the corrected finish look very alike here. The corrected finish keeps the dense surface and the native materials, but there are still small gaps at the hair and neck, and some speckling. More triangles don\'t make it look better on their own.'},
+  {id:'ranger',label:'Ranger Hand',kind:'full',title:'the Ranger Hand study',v:['stock','final','prev','stockraw','raw'],closed:[1,1],diff:'0.05% of its height apart, on average',
+    iou:[.3454,.9557],tris:[649164,364144,200000],extra:'Both versions put the hand on a flat backing board that isn\'t in the image. The cleanup removed it from mine; stock keeps it. The thumb edge and the finger surfaces still have artifacts, and the anatomy hasn\'t been checked.'},
   {id:'wizard',label:'wizard',kind:'target',v:['reference','baseline','kept'],gap:{base:.031064,kept:.028197}},
   {id:'kimono',label:'kimono',kind:'target',v:['reference','baseline','kept'],gap:{base:.026630,kept:.026336}},
   {id:'hero',label:'hero',kind:'target',v:['reference','baseline','kept'],gap:{base:.031749,kept:.031164}}];
-const TINT={reference:[.42,.82,.58,1],baseline:[.5,.58,.78,1],kept:[1,.62,.2,1],stock:[.5,.58,.78,1],final:[1,.62,.2,1],stockraw:[.5,.58,.78,1],raw:[1,.62,.2,1],maskraw:[.5,.58,.78,1]};
-const NAME={reference:'target shape',baseline:'base model',kept:'my add-on',stock:'stock',final:'Octominer',stockraw:'stock shape',raw:'my add-on shape',maskraw:'stock shape, same cut-out'};
-const TEXTURED=new Set(['stock','final']); // shown with their own textures; everything else is tinted
-const NOTE={full:'Same image and the same random seed for both. Stock is Tencent\'s pretrained Hunyuan3D 2.1 with its own maximum-quality finish. Octominer is my trained add-on plus my finishing steps, so this compares whole pipelines, not training alone. On these images the add-on barely changes the raw shape (compare "shape only"), so most of the difference you see comes from the finishing steps. These images have no "correct" 3D shape to measure against, so there\'s no score: judge by eye. To keep the page light, every model here is capped at 200,000 triangles and 2K textures.',
+const TINT={reference:[.42,.82,.58,1],baseline:[.5,.58,.78,1],kept:[1,.62,.2,1],stock:[.5,.58,.78,1],final:[1,.62,.2,1],prev:[.78,.62,.95,1],stockraw:[.5,.58,.78,1],raw:[1,.62,.2,1],maskraw:[.5,.58,.78,1]};
+const NAME={reference:'target shape',baseline:'base model',kept:'my add-on',stock:'stock',final:'Octominer',prev:'my earlier finish',stockraw:'stock shape',raw:'my add-on shape',maskraw:'stock shape, same cut-out'};
+const TEXTURED=new Set(['stock','final','prev']); // shown with their own textures; everything else is tinted
+const NOTE={full:'Same image and the same random seeds for every version. Stock is Tencent\'s pretrained Hunyuan3D 2.1 with its own full-quality finish and native materials. Octominer is my trained add-on plus my corrected finishing, which includes a cleanup step that removes parts the image doesn\'t support. Stock gets no cleanup here, so this compares whole pipelines, not training alone. On these images the add-on barely changes the raw shape (compare "shape only"), so most of what you see comes from finishing. "Before ↔ after the repairs" puts my earlier finish next to the corrected one, on the same shape. There\'s no "correct" 3D shape to measure against, so there\'s no score: judge by eye. Triangle counts show how much detail a file can hold, not how good it is. The finished models are shown as made, with every triangle and full-size textures: shrinking them smeared some textures far more than others, which made the comparison unfair. The shape-only models are capped at 200,000 triangles.',
   target:'Shape error here is the surface gap: the average distance from the generated surface to the target\'s (lower is closer). The targets are free-to-use (CC0) character models, not AI output. Built on Tencent\'s pretrained Hunyuan3D models.'};
 
 window.RICH['octominer']=(root,{BASE})=>{
@@ -126,7 +128,7 @@ window.RICH['octominer']=(root,{BASE})=>{
 
   <section class="rwin rv" id="m3d"><div class="rbar"><span>results_viewer</span><span class="dim">drag the divider to compare · drag the model to spin · real outputs</span></div>
     <div class="rbody">
-      <div class="rhead"><h2>Did it actually help?</h2><p>Two tests. First, five images I made, each turned into 3D by stock Hunyuan3D and by my whole Octominer pipeline: my trained add-on (a small set of extra numbers trained on top of the frozen model) plus my finishing steps. Then three characters with a known target shape, where the add-on alone can be measured. Drag the divider across the model to compare.</p></div>
+      <div class="rhead"><h2>Did it actually help?</h2><p>Two tests. First, five images I made, each turned into 3D by stock Hunyuan3D and by my whole Octominer pipeline: my trained add-on (a small set of extra numbers trained on top of the frozen model) plus my finishing and cleanup steps. Then three characters with a known target shape, where the add-on alone can be measured. Drag the divider across the model to compare.</p></div>
       <div class="oct3d">
         <div class="mvbox cmp" id="mvo"><div class="mvmsg">loading 3D models…</div>
           <div class="cmp-l"></div><div class="cmp-r"></div>
@@ -287,24 +289,27 @@ function memsim(S,el){
 }
 
 /* ---------- 5. 3D results, compared side by side ---------- */
+// GV: bumped when model files are replaced under the same name (Dec 4: corrected finishes), so caches fetch the new ones
+const GV='?v=3';
 function viewer(S,el,A){
   const box=el.querySelector('#mvo'),msg=box.querySelector('.mvmsg'),gaps=el.querySelector('#gaps'),pairsEl=el.querySelector('#pairs');
   const lL=box.querySelector('.cmp-l'),lR=box.querySelector('.cmp-r'),hd=box.querySelector('.cmp-h'),sweepB=el.querySelector('#sweep');
   let set=SETS[0],pair=['stock','final'],mvA=null,mvB=null,lead=null,split=50,sweeping=false,sweepT=0,syncing=false,need=2,got=0;
   const noteEl=el.querySelector('#m3dnote');
   const pairs=s=>{const p=[];
-    if(s.kind==='full'){p.push(['stock','final'],['stockraw','raw']); if(s.v.includes('maskraw'))p.push(['maskraw','raw']); return p;}
+    if(s.kind==='full'){p.push(['stock','final'],['prev','final'],['stockraw','raw']); if(s.v.includes('maskraw'))p.push(['maskraw','raw']); return p;}
     if(s.v.includes('baseline')&&s.v.includes('kept'))p.push(['baseline','kept']); if(s.v.includes('reference')){if(s.v.includes('baseline'))p.push(['baseline','reference']); if(s.v.includes('kept'))p.push(['kept','reference']);} return p;};
-  const pairName=p=>p[0]==='stock'?'finished: stock ↔ Octominer':p[0]==='stockraw'?'shape only: stock ↔ my add-on':p[0]==='maskraw'?'shape only, same cut-out':`${NAME[p[0]]} ↔ ${NAME[p[1]]}`;
+  const pairName=p=>p[0]==='stock'?'finished: stock ↔ Octominer':p[0]==='prev'?'my finish: before ↔ after the repairs':p[0]==='stockraw'?'shape only: stock ↔ my add-on':p[0]==='maskraw'?'shape only, same cut-out':`${NAME[p[0]]} ↔ ${NAME[p[1]]}`;
   const drawPairs=()=>{const ps=pairs(set); if(!ps.some(p=>p[0]===pair[0]&&p[1]===pair[1]))pair=ps[0];
     pairsEl.innerHTML=ps.map(p=>`<button class="tbtn${p[0]===pair[0]&&p[1]===pair[1]?' on':''}" data-p="${p.join(',')}">${pairName(p)}</button>`).join('');
     pairsEl.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{pair=b.dataset.p.split(',');drawPairs();load();});};
   // my own images have no target shape to measure, so the panel shows the input image and what the run did instead
-  const drawFull=()=>{const s=set,ok=v=>v?'<b class="yes">yes</b>':'<b class="no">no</b>';
-    gaps.innerHTML=`<figure class="oref"><img src="${A}${s.id}_ref.jpg" alt="The input image for ${s.title}" loading="lazy"><figcaption>the input image (mine). Both versions started from this.</figcaption></figure>
+  const drawFull=()=>{const s=set,ok=v=>v?'<b class="yes">yes</b>':'<b class="no">no</b>',pc=v=>(v*100).toFixed(1)+'%',t=K.fmt;
+    gaps.innerHTML=`<figure class="oref"><img src="${A}${s.id}_ref.jpg" alt="The input image for ${s.title}" loading="lazy"><figcaption>the input image (mine). Every version started from this.</figcaption></figure>
       <div class="ofacts"><div><span>raw shapes, stock vs add-on</span><span>${s.diff}</span></div>
       <div><span>closed surface (no holes), raw shape</span><span>stock ${ok(s.closed[0])} · Octominer ${ok(s.closed[1])}</span></div>
-      <div><span>Octominer finishing steps</span><span>${s.fin}</span></div>${s.extra?`<p>${s.extra}</p>`:''}</div>`;};
+      <div><span>outline match with the image, Octominer's cleanup</span><span>${s.iou[1]==null?`${pc(s.iou[0])}, nothing to remove`:`${pc(s.iou[0])} → ${pc(s.iou[1])}`}</span></div>
+      <div><span>triangles in the full-size files</span><span>stock ${t(s.tris[0])} · Octominer ${t(s.tris[1])} · earlier finish ${t(s.tris[2])}</span></div>${s.extra?`<p>${s.extra}</p>`:''}</div>`;};
   const drawGaps=()=>{noteEl.textContent=NOTE[set.kind]; if(set.kind==='full')return drawFull(); const m=set.gap; if(!m){gaps.innerHTML='';return;} const red=(1-m.kept/m.base)*100,mx=m.base*1.08;
     gaps.innerHTML=`<div class="row"><span>base model</span><div class="hbar"><i style="width:${m.base/mx*100}%;background:#9aa3b5"></i></div><b>${m.base.toFixed(4)}</b></div>
       <div class="row"><span>my add-on</span><div class="hbar"><i style="width:${m.kept/mx*100}%;background:#ffb752"></i></div><b>${m.kept.toFixed(4)}</b></div>
@@ -320,7 +325,7 @@ function viewer(S,el,A){
   const load=(keepCam=true)=>{labels(); drawGaps(); if(!mvA)return; msg.hidden=false; msg.textContent='loading 3D models…';
     const keep=keepCam&&mvA.loaded?{o:mvA.getCameraOrbit().toString(),t:mvA.getCameraTarget().toString(),f:mvA.getFieldOfView()}:null;
     // only a changed src fires 'load', so wait for just those (re-picking what's shown, or a pair that keeps one side, used to hang here)
-    const a=`${A}${set.id}_${pair[0]}.glb`,b=`${A}${set.id}_${pair[1]}.glb`; need=(mvA.src!==a)+(mvB.src!==b);
+    const a=`${A}${set.id}_${pair[0]}.glb${GV}`,b=`${A}${set.id}_${pair[1]}.glb${GV}`; need=(mvA.src!==a)+(mvB.src!==b);
     got=0; if(!need){msg.hidden=true; return;}
     mvA.dataset.keep=keep?JSON.stringify(keep):''; mvA.src=a; mvB.src=b;};
   el.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{set=SETS.find(s=>s.id===b.dataset.ch); el.querySelectorAll('[data-ch]').forEach(x=>x.classList.toggle('on',x===b)); drawPairs(); load(false);});
