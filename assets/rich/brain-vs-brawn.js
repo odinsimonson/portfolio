@@ -1,5 +1,5 @@
 // Brain vs Brawn: 3D fighter select (full combos, keyboard control, the game's own animator speeds), a playable
-// "feel the hit" lab, frame-by-frame move flipbooks and a gallery.
+// "feel the hit" lab, the big moves (60 fps recordings and frame-by-frame flipbooks) and a gallery.
 (()=>{
 'use strict';
 const K=window.KIT;
@@ -113,14 +113,16 @@ const GRAVE={
     {n:'Old Uppercut',seq:[{a:'Old Uppercut'}],d:"An earlier 5th hit."},
     {n:'Knocked Out',seq:[{a:'Knocked Out'}],d:"Made, never used."}]};
 
-/* ---------- frame-by-frame sequences captured from the game ---------- */
-const PROM={launch:"He leaves: a crater and a pillar of fire, straight up at the blood sun",climb:"Chasing him up into the burning sky",grab:"His hands land on the sun. \"Who decided the sun belongs in the sky?\"",drag:"He drags it down out of the black, crushing it smaller and hotter",melt:"He lands under it, and the arena melts",barrier:"Mob's barrier comes up",press:"He brings the sun down on it. It holds…",crack:"…cracks, shatters. 100 damage",far:"From a thousand units away: a dome of fire and a ring of light",prominence:"Back down: the floor still molten. Night."};
-const PROM_TAGS=['launch','launch','launch','launch','climb','climb','climb','climb','grab','grab','grab','grab','drag','drag','drag','drag','melt','melt','barrier','barrier','press','press','press','crack','crack','far','far','far','far','far','prominence','prominence','prominence','prominence','prominence'];
+/* ---------- the big moves: two 60 fps recordings of the finales, plus frame captures ---------- */
+// beats: [seconds into the recording, what's happening]. The game's own subtitles are burned into the video.
+const PROM_BEATS=[[0,"A real match at noon, from behind Escanor."],[2,"The One: one finger up. The sun swings overhead and swells, blood orange."],[2.2,"He ignites. The card: 天上天下唯我独尊 / THE ONE."],[3.5,"Rhitta falls out of the sun like a comet and plants beside him."],[4,"He pulls it out one-handed, and the ring throws Mob back."],[4.5,"Control returns. He is The One for 28 seconds."],[6.3,"Final Prominence: 2.6 s of charging, rooted, while the sun trembles. Mob's specials could still stop it."],[8.8,"Confirmed. The film opens beside Mob as Escanor leaves: a crater and a pillar of fire, straight up at the sun."],[9.4,"Chasing him up into the burning sky."],[10,"His hands on the sun. It fills the frame."],[12.3,"He closes them. The sky goes black."],[13.3,"He drags it down out of the black, crushing it smaller and hotter."],[13.7,"He lands holding it overhead, and the arena melts."],[14.3,"Mob's barrier comes up."],[15,"He brings the sun down on it. It holds, then cracks…"],[16,"…and shatters. His sigil, a white-out: 100 damage."],[16.6,"From far away: a dome of fire, a ring of light across the world, a column into the dark."],[18.6,"A glowing glass crater where the courtyard was. Mob at the bottom, Escanor on the rim. Night."]];
+const QQQ_BEATS=[[0,"A real match, from behind Mob."],[2,"Mob goes 100%: the world drains of colour and every loose thing lifts."],[3.6,"In 100%, his 4 key becomes ???%."],[5,"???%: three seconds of charging, rooted and easy to punish. The world drains to black and white."],[8,"It lands, and the film starts. He walks at Escanor out of the dark, a step closer every blink."],[12,"Escanor swings. Mob is gone."],[12.4,"Escanor's face, close. \"Forget it.\" comes from nowhere."],[15,"The bell: a white flash, and Escanor goes pale."],[16.4,"\"Enough of this.\" And there Mob is, behind him: ???%."],[18.4,"The ???% card, glitching black and white."],[19.4,"Escanor turns to face him."],[20.4,"Mob alone in the frame for his speech."],[32,"Escanor is bound, then whooshed up past everything in the map."],[35.4,"The city rises after him and piles up into a ball of stone."],[37,"Control returns to Mob: aim at the floor and click."],[38,"It comes down, the whole fall on film."],[40.4,"The ball bursts with Escanor inside: 100 damage."],[42.4,"Back in the match, Escanor on the ground. Mob collapses, spent, and his 100% ends."]];
 const by=(n,parts)=>i=>{const k=Math.min(parts.length-1,Math.floor(i/n*parts.length));return parts[k];};
 const CINE=[
-  {id:'prominence',who:'e',name:'Final Prominence',n:35,fps:4,cap:i=>PROM[PROM_TAGS[i]],note:"Escanor's world-ender: an 11-second film that plays on both players' screens."},
+  {vid:'escanor-finale',who:'e',name:'The One → Final Prominence',beats:PROM_BEATS,note:"Recorded at 60 fps in a real match: The One, then Escanor's world-ender, an 11-second film that plays on both players' screens."},
   {id:'superslash',who:'e',name:'Super Slash',n:8,fps:3,cap:by(8,["The One: he ignites, a lion flaring behind him","The tell: a hair-thin line of light across the whole world","Two frames of negative. The world cuts.","30 damage, and a guard does nothing"]),note:"During The One, a tiny hand gesture cuts the world in two at chest height."},
   {id:'lionstoss',who:'e',name:"Lion's Toss",n:14,fps:4,cap:by(14,["Hold 1: his sun sigil burns onto the ground where the camera aims","Let go: it locks and charges for 1 second. Mob's only chance to get out.","A shaft of light rises. Then he comes down out of it like a meteor."]),note:"The sigil follows your aim for up to 4 seconds before it locks."},
+  {vid:'mob-finale',who:'m',name:'100% → ???%',beats:QQQ_BEATS,note:"Recorded at 60 fps in a real match: Mob's 100%, then ???%, his answer to Final Prominence. The speech subtitles are the game's own."},
   {id:'dismantle',who:'m',name:'Dismantle',n:22,fps:5,cap:by(22,["Seized in a cone and launched straight up","Six towering pillars erupt in a ring ~80 u across","18 ping-pong hits, pillar to pillar, faster and faster","The ring squeezes in and the pillars slam together on him"]),note:"Mob's 100% cutscene, filmed from above and outside the ring."},
   {id:'grasp',who:'m',name:'Grasp → Tempest',n:13,fps:4,cap:i=>i<1?"Grasp: a spinning star closes on Escanor":i<6?"Locked solid in a bubble of Mob's aura":i<10?"Tempest: caught by the pull wave, spun and thrown up":i<12?"Mob gets 2 seconds of free flight to reach him":"…and slams him into a crater",note:"Two of Mob's moves chained together."}
 ];
@@ -183,10 +185,10 @@ window.RICH['brain-vs-brawn']=(root,{BASE})=>{
       </div>
     </div></section>
 
-  <section class="rwin rv" id="cine"><div class="rbar"><span>frame_by_frame.exe</span><span class="dim">real captures from the game · drag the slider to scrub</span></div>
+  <section class="rwin rv" id="cine"><div class="rbar"><span>frame_by_frame.exe</span><span class="dim">real captures from the game · drag to scrub · ‹ › steps one frame</span></div>
     <div class="rbody">
       <div class="rhead"><h2>The big moves, frame by frame</h2><p class="cine-note"></p></div>
-      <div class="cine-tabs">${CINE.map((c,i)=>`<button class="tbtn${i?'':' on'}" data-cine="${i}"><i class="${c.who}">${c.who==='m'?'MOB':'ESC'}</i>${c.name}</button>`).join('')}</div>
+      <div class="cine-tabs">${CINE.map((c,i)=>`<button class="tbtn${i?'':' on'}" data-cine="${i}"><i class="${c.who}">${c.who==='m'?'MOB':'ESC'}</i>${c.name}${c.vid?'<em>60 fps</em>':''}</button>`).join('')}</div>
       <div id="flip"></div>
     </div></section>
 
@@ -194,7 +196,7 @@ window.RICH['brain-vs-brawn']=(root,{BASE})=>{
     <div class="stat"><b data-n="90">0</b><span>animation clips I made</span></div>
     <div class="stat"><b data-n="18">0</b><span>special moves</span></div>
     <div class="stat"><b data-n="170">0</b><span>courtyard chunks in Mob's City Ball</span></div>
-    <div class="stat"><b data-n="5">0</b><span>finisher films</span></div></div></section>
+    <div class="stat"><b data-n="6">0</b><span>big moves to step through</span></div></div></section>
 
   <section class="rwin rv"><div class="rbar"><span>screenshots/</span><span class="dim">click to enlarge · arrow keys to browse</span></div>
     <div class="rbody"><div class="rgal">${GALLERY.map((g,i)=>`<button data-g="${i}" aria-label="Open screenshot: ${g[1]}"><img src="${src(g)}" alt="${g[1]}" loading="lazy"></button>`).join('')}</div></div></section>`;
@@ -208,11 +210,12 @@ window.RICH['brain-vs-brawn']=(root,{BASE})=>{
   fighterSelect(S,root.querySelector('#sel'),A);
   hitLab(S,root.querySelector('#lab'));
 
-  // flipbooks
+  // the big moves: video scrubbers for the recordings, flipbooks for the frame captures
   let fb=null; const flipEl=root.querySelector('#flip'), note=root.querySelector('.cine-note');
   const openCine=i=>{const c=CINE[i]; if(fb)fb.destroy(); note.textContent=c.note;
     root.querySelectorAll('[data-cine]').forEach(b=>b.classList.toggle('on',+b.dataset.cine===i));
-    fb=K.flip(S,flipEl,{frames:Array.from({length:c.n},(_,k)=>`${A}flip/${c.id}/${String(k).padStart(2,'0')}.jpg`),caption:c.cap,fps:c.fps,label:c.name});};
+    fb=c.vid?K.vid(S,flipEl,{src:`${A}vid/${c.vid}.mp4`,poster:`${A}vid/${c.vid}.jpg`,beats:c.beats,label:c.name})
+      :K.flip(S,flipEl,{frames:Array.from({length:c.n},(_,k)=>`${A}flip/${c.id}/${String(k).padStart(2,'0')}.jpg`),caption:c.cap,fps:c.fps,label:c.name});};
   root.querySelectorAll('[data-cine]').forEach(b=>b.onclick=()=>{openCine(+b.dataset.cine);fb.play();});
   S.seen(root.querySelector('#cine'),()=>openCine(0),.01);
   S.add(()=>fb&&fb.destroy());

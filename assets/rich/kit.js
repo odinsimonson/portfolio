@@ -128,6 +128,42 @@ K.flip=(S,el,{frames,caption=()=>'',fps=6,label=''})=>{
   return{play(){setPlay(true);},destroy(){alive=false;ims.forEach(m=>m.src='');}};
 };
 
+// a video scrubber for game recordings: play / pause, step one frame at a time, jump between beats,
+// slow motion, and a caption under the picture that follows the beat (the game's own subtitles are burned in,
+// so ours sit below the frame rather than on it)
+K.vid=(S,el,{src,poster='',beats=[],fps=60,label=''})=>{
+  el.innerHTML=`<div class="flip vplay"><div class="fscreen"><video playsinline muted preload="metadata" poster="${poster}"></video><div class="fnum"></div><div class="fload" hidden>loading video…</div></div>
+  <p class="vcap" aria-live="polite"></p>
+  <div class="fctl"><button class="tbtn fplay" aria-label="Play">▶ play</button><span class="fstep"><button class="tbtn" data-j="-1" aria-label="Previous beat">«</button><button class="tbtn" data-f="-1" aria-label="Back one frame">‹ frame</button><button class="tbtn" data-f="1" aria-label="Forward one frame">frame ›</button><button class="tbtn" data-j="1" aria-label="Next beat">»</button></span><input class="frange" type="range" min="0" max="1" step="${1/fps}" value="0" aria-label="${label} time">
+  <span class="fspd"><button class="tbtn" data-s=".25">¼×</button><button class="tbtn" data-s=".5">½×</button><button class="tbtn on" data-s="1">1×</button></span></div></div>`;
+  const v=el.querySelector('video'),cap=el.querySelector('.vcap'),num=el.querySelector('.fnum'),rng=el.querySelector('.frange'),btn=el.querySelector('.fplay'),load=el.querySelector('.fload');
+  let alive=true,dur=0,last=-1,bi=-2,started=false; // until it plays or seeks, the poster (a later frame) is showing
+  const beatAt=t=>{let k=0;for(let j=0;j<beats.length;j++)if(t+1e-3>=beats[j][0])k=j;return k;};
+  const sync=()=>{const t=v.currentTime||0; if(t===last)return; last=t; if(dur)rng.value=t;
+    num.textContent=`${t.toFixed(2)} s · frame ${Math.floor(t*fps+1e-3)+1}`;
+    const k=started?beatAt(t):-1; if(k!==bi){bi=k;cap.innerHTML=k<0?`<b>${beats.length} beats</b> press play, or step through it one frame at a time`:`<b>${k+1}/${beats.length}</b> ${beats[k][1]}`;}};
+  const start=()=>{if(!started){started=true;last=-1;}};
+  const setPlay=p=>{btn.textContent=p?'❚❚ pause':'▶ play';btn.setAttribute('aria-label',p?'Pause':'Play');};
+  const seek=t=>{start();v.pause();v.currentTime=K.clamp(t,0,Math.max(0,dur-.5/fps));};
+  // land mid-frame so every browser shows the frame we asked for
+  const step=d=>{const f=Math.round((v.currentTime||0)*fps-.5)+d;seek((Math.max(0,f)+.5)/fps);};
+  v.addEventListener('loadedmetadata',()=>{dur=v.duration;rng.max=dur;last=-1;sync();});
+  v.addEventListener('play',()=>{start();setPlay(true);}); v.addEventListener('pause',()=>setPlay(false)); v.addEventListener('ended',()=>setPlay(false));
+  v.addEventListener('waiting',()=>{load.hidden=false;}); ['playing','seeked','canplay'].forEach(e=>v.addEventListener(e,()=>{load.hidden=true;sync();}));
+  v.addEventListener('seeked',()=>{last=-1;sync();});
+  btn.onclick=()=>{if(v.paused){if(dur&&v.currentTime>=dur-.05)v.currentTime=0;v.play().catch(()=>{});}else v.pause();};
+  v.onclick=()=>btn.onclick();
+  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>step(+b.dataset.f));
+  rng.oninput=()=>seek(+rng.value);
+  el.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const k=K.clamp(beatAt(v.currentTime||0)+(+b.dataset.j),0,beats.length-1);if(beats[k])seek(beats[k][0]+.5/fps);});
+  el.querySelectorAll('.fspd .tbtn').forEach(b=>b.onclick=()=>{v.playbackRate=+b.dataset.s;el.querySelectorAll('.fspd .tbtn').forEach(x=>x.classList.toggle('on',x===b));});
+  el.querySelector('.vplay').addEventListener('keydown',e=>{if(e.target===rng)return;
+    if(e.key==='ArrowLeft'||e.key===','){e.preventDefault();step(-1);}else if(e.key==='ArrowRight'||e.key==='.'){e.preventDefault();step(1);}});
+  S.loop(el,()=>{if(alive&&!v.paused)sync();});
+  v.src=src; sync();
+  return{play(){v.play().catch(()=>{});},destroy(){alive=false;v.pause();v.removeAttribute('src');v.load();}};
+};
+
 // full-screen image viewer with arrows and Esc
 K.lightbox=(items,start=0)=>{
   let i=start; const box=document.createElement('div'); box.className='rlight'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Image viewer');
