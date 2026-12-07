@@ -41,7 +41,7 @@ def write(rel, html):
 
 def main():
     template = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
-    routes = [("sandbox", f"Sandbox · {NAME}"), ("resume", f"Resume · {NAME}"), ("simple", f"{NAME} · Projects")]
+    routes = [("sandbox", f"Sandbox · {NAME}"), ("resume", f"Resume · {NAME}"), ("simple", f"{NAME} · Projects and Resume")]
     routes += [(f"projects/{pid}", f"{name} · {NAME}") for pid, name in projects()]
 
     # start clean so a removed project doesn't leave an old page behind

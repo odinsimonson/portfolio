@@ -239,11 +239,40 @@ const CINE=[
     [2.9,"For the rest of The One he hits 15% harder, with molten cracks across his skin."],
     [4.2,"It can never kill him. It can leave him one hit from dying with a full bar."]]}
 ];
-const GALLERY=[['bvb-1.jpg','Mob squares up to Escanor in the ruined courtyard','img'],['g1.jpg','The arena floor still molten after Final Prominence'],['g2.jpg',"Lion's Toss: the sun sigil burning onto the ground"],['g3.jpg','Grasp: Escanor locked in a bubble of Mob\'s aura'],['g4.jpg','Tempest: the four-point star catches Escanor'],['g5.jpg','Final Prominence: the barrier shatters for 100'],['g6.jpg','Escanor ignites during a Super Slash'],['bvb-2.jpg','Mob in the arena, with his four abilities on the hotbar','img'],['bvb-3.jpg','A cinematic moment between the two fighters','img']];
+// screenshots, full size in assets/bvb/shots/ and small copies for the grids in shots/t/
+const GALLERY=[['01-final-prominence',"Final Prominence: Escanor brings the sun down on Mob's barrier"],['02-psychic-grasp','Grasp: the star closes on Escanor'],['03-kneel',"Kneel: Escanor's stomp cracks the floor open with sunlight"],['04-upside-down-mob','Mob, upside down in front of Escanor as the floor splits'],
+  ['05-mind-lock','Mind Lock: Escanor frozen mid-swing, with his copies behind him'],['06-eclipse','Eclipse: Escanor stops right in front of the sun'],['07-mob-loses-control','Mob loses control'],['08-power-bomb','Power bomb: Escanor with Mob held overhead'],
+  ['09-the-one','The One: Escanor alight, holding Rhitta, his axe'],['10-gameplay-impact-frame','Gameplay: an impact frame as a hit lands'],['11-title-screen','The title screen'],['12-character-select','Choosing a fighter']];
+
+// The simple version of this page (Simple Mode, app.js): the same data with nothing to operate.
+const bvbSimple=({BASE})=>{
+  const A=BASE+'assets/bvb/';
+  // the full ultimate (key 4) comes first and large, then the other four
+  const vids=w=>`<div class="s-two">${CINE.filter(c=>c.who===w).sort((a,b)=>(b.k==='4')-(a.k==='4')).map(c=>`<figure${c.k==='4'?' class="big"':''}><video controls muted playsinline preload="none" poster="${A}vid/${c.vid}.jpg" src="${A}vid/${c.vid}.mp4" aria-label="${c.name}"></video><figcaption><b>${c.name}.</b> ${c.note}</figcaption></figure>`).join('')}</div>`;
+  const val=(v,x)=>v.opts?v.opts.find(o=>o[0]===x)[1]:v.k==='shk'?(x?'on':'off'):v.fmt(x);
+  const rows=VARS.filter(v=>!v.tog&&v.k!=='ping').map(v=>[v.n,v.tip||'',val(v,BEFORE[v.k]),val(v,AFTER[v.k])]);
+  rows.push([VARS.filter(v=>v.tog).map(v=>v.n.replace('his ','')).join(', '),'','off','on']);
+  const cap=s=>s[0].toUpperCase()+s.slice(1);
+  const moves=f=>f.groups.filter(g=>g[0]==='M1 string'||g[0]==='abilities').flatMap(g=>g[1]).map(m=>`<li><b>${m.n}</b> (${m.k}). ${m.d}</li>`).join('');
+  return `<h4>The ultimate moves</h4>
+    <p>A full ultimate bar turns on a second set of moves: Mob's 100% or Escanor's The One. Here is every one of them, recorded in the game at 60 fps against a stand-in who doesn't fight back. The recordings have no sound.</p>
+    <h5>Mob, at 100%</h5>${vids('m')}
+    <h5>Escanor, as The One</h5>${vids('e')}
+    <h4>The fighters</h4>
+    ${['mob','esc'].map(k=>`<p><b>${FIGHTERS[k].name}, ${FIGHTERS[k].sub}.</b> ${FIGHTERS[k].blurb}</p>`).join('')}
+    ${['mob','esc'].map(k=>`<details><summary>${FIGHTERS[k].name}'s regular moves</summary><ul>${moves(FIGHTERS[k])}</ul></details>`).join('')}
+    <p>I made 90 animation clips for the game. ${GRAVE.mob.length+GRAVE.esc.length} of my animations were cut, replaced or never used.</p>
+    <h4>Making hits feel solid</h4>
+    <p>Hits used to feel like nothing. This is what I changed:</p>
+    <table><thead><tr><th scope="col">Setting</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+      <tbody>${rows.map(([n,t,b,a])=>`<tr><th scope="row">${cap(n)}${t?`<small>${cap(t)}</small>`:''}</th><td>${b}</td><td>${a}</td></tr>`).join('')}</tbody></table>
+    <h4>Screenshots</h4>
+    <div class="s-gal">${GALLERY.map(([f,c])=>`<figure><a href="${A}shots/${f}.jpg" target="_blank" rel="noopener"><img src="${A}shots/t/${f}.jpg" alt="${c}" loading="lazy"></a><figcaption>${c}</figcaption></figure>`).join('')}</div>
+    <p class="note">The low-poly models and animations are my own. ${FIGHTERS.esc.credit}</p>`;
+};
 
 window.RICH['brain-vs-brawn']=(root,{BASE})=>{
-  const S=K.scope(), A=BASE+'assets/bvb/', IMG=BASE+'assets/img/';
-  const src=g=>(g[2]==='img'?IMG:A)+g[0];
+  const S=K.scope(), A=BASE+'assets/bvb/';
   root.classList.add('bvb');
   const graveCol=c=>`<div class="grave-col ${c}"><h3>${FIGHTERS[c].name}</h3>${GRAVE[c].map((g,i)=>`<button class="grave-btn" data-gc="${c}" data-gi="${i}"><b>${g.n}</b><small>${g.d}</small></button>`).join('')}</div>`;
   root.innerHTML=`
@@ -313,12 +342,12 @@ window.RICH['brain-vs-brawn']=(root,{BASE})=>{
     <div class="stat"><b data-n="${CINE.length}">0</b><span>big moves to step through</span></div></div></section>
 
   <section class="rwin rv"><div class="rbar"><span>screenshots/</span><span class="dim">click to enlarge · arrow keys to browse</span></div>
-    <div class="rbody"><div class="rgal">${GALLERY.map((g,i)=>`<button data-g="${i}" aria-label="Open screenshot: ${g[1]}"><img src="${src(g)}" alt="${g[1]}" loading="lazy"></button>`).join('')}</div></div></section>`;
+    <div class="rbody"><div class="rgal">${GALLERY.map((g,i)=>`<button data-g="${i}" aria-label="Open screenshot: ${g[1]}"><img src="${A}shots/t/${g[0]}.jpg" alt="${g[1]}" loading="lazy"></button>`).join('')}</div></div></section>`;
 
   K.reveal(S,root);
   root.querySelectorAll('.stat b').forEach(b=>K.count(S,b,+b.dataset.n));
   let closeLb=null;
-  root.querySelectorAll('.rgal button').forEach(b=>b.onclick=()=>{closeLb=K.lightbox(GALLERY.map(g=>[src(g),g[1]]),+b.dataset.g);});
+  root.querySelectorAll('.rgal button').forEach(b=>b.onclick=()=>{closeLb=K.lightbox(GALLERY.map(g=>[`${A}shots/${g[0]}.jpg`,g[1]]),+b.dataset.g);});
   S.add(()=>closeLb&&closeLb());
 
   fighterSelect(S,root.querySelector('#sel'),A);
@@ -335,6 +364,8 @@ window.RICH['brain-vs-brawn']=(root,{BASE})=>{
 
   return ()=>{S.dispose();K.sfx.stop();};
 };
+
+window.RICH['brain-vs-brawn'].simple=bvbSimple;
 
 /* ---------- 3D fighter select ---------- */
 const fx=v=>String(Math.round(v*100)/100);
@@ -560,7 +591,7 @@ const AFTER={stop:70,blend:.04,stun:.55,buf:.25,snd:'instant',ping:40,shk:1,vfx:
 const VARS=[
   {k:'stop',n:'hit stop',min:0,max:150,step:5,fmt:v=>v?`${v} ms`:'off',tip:'the freeze on contact (longer for bigger hits, up to 180 ms)'},
   {k:'blend',n:'attack blend',min:.02,max:.3,step:.01,fmt:v=>v.toFixed(2)+' s',tip:'how long one attack animation fades into the next'},
-  {k:'stun',n:'hitstun',min:.3,max:.8,step:.05,fmt:v=>v.toFixed(2)+' s',tip:"how long he can't act after a hit"},
+  {k:'stun',n:'hitstun',min:.3,max:.8,step:.05,fmt:v=>v.toFixed(2)+' s',tip:"how long the other fighter can't act after a hit"},
   {k:'buf',n:'input buffer',min:0,max:.4,step:.05,fmt:v=>v?v.toFixed(2)+' s':'off',tip:'how early a press is remembered'},
   {k:'snd',n:'hit sound',opts:[['off','off'],['server','wait for server'],['instant','instant']]},
   {k:'ping',n:'your ping',min:0,max:200,step:5,fmt:v=>v+' ms',tip:'only matters when the sound waits for the server'},

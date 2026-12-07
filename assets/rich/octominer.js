@@ -66,6 +66,42 @@ const TEXTURED=new Set(['stock','final','prev']); // shown with their own textur
 const NOTE={full:'Same image and the same random seeds for every version. Stock is Tencent\'s pretrained Hunyuan3D 2.1 with its own full-quality finish and native materials. Octominer is my trained add-on plus my corrected finishing, which includes a cleanup step that removes parts the image doesn\'t support. Stock gets no cleanup here, so this compares whole pipelines, not training alone. On these images the add-on barely changes the raw shape (compare "shape only"), so most of what you see comes from finishing. "Before ↔ after the repairs" puts my earlier finish next to the corrected one, on the same shape. There\'s no "correct" 3D shape to measure against, so there\'s no score: judge by eye. Triangle counts show how much detail a file can hold, not how good it is. The finished models are shown as made, with every triangle and full-size textures: shrinking them smeared some textures far more than others, which made the comparison unfair. The shape-only models are capped at 200,000 triangles.',
   target:'Shape error here is the surface gap: the average distance from the generated surface to the target\'s (lower is closer). The targets are free-to-use (CC0) character models, not AI output. Built on Tencent\'s pretrained Hunyuan3D models.'};
 
+// The simple version of this page (Simple Mode, app.js): the same data with nothing to operate.
+// still: what the stills in assets/octo/still/ show. Both versions are rendered with one camera and one set of lights.
+const STILL={
+  harborsteel:s=>`Both versions grew a flat slab beside the blade that isn't in the image. My cleanup step removed it, which took the outline's match with the image from ${pct(s.iou[0])} to ${pct(s.iou[1])}.`,
+  embercleaver:()=>"Both versions start from the same hand-checked cut-out of the image, and the shapes come out practically the same. The blade edges are still soft.",
+  copperwind:()=>"The two are very close. Stock leaves a small piece floating beside him, and mine doesn't. The small details still need work in both.",
+  aster:()=>"The two look very alike. Mine still has small gaps at the hair and neck, and some speckling.",
+  ranger:s=>`Both versions put the hand on a flat backing board that isn't in the image. My cleanup step removed nearly all of it (the outline's match went from ${pct(s.iou[0])} to ${pct(s.iou[1])}), but a pale edge is still there along the thumb side.`};
+const pct=v=>Math.round(v*100)+'%';
+const octSimple=({BASE})=>{
+  const A=BASE+'assets/octo/', fig=(src,cap,alt)=>`<figure><img src="${src}" alt="${alt}" loading="lazy"><figcaption>${cap}</figcaption></figure>`;
+  return `<h4>What it makes</h4>
+    <p>I made five images and turned each one into a 3D model twice: once with stock Hunyuan3D 2.1, Tencent's pretrained model with its own full-quality finish, and once with my whole Octominer pipeline, which is my trained add-on plus my finishing and cleanup steps.</p>
+    ${SETS.filter(s=>s.kind==='full').map(s=>`<div class="s-cmp"><h5>${s.label}</h5><div class="s-tri">
+      ${fig(`${A}${s.id}_ref.jpg`,'My image',`The image given to both versions: ${s.title}`)}
+      ${fig(`${A}still/${s.id}_stock.webp`,'Stock Hunyuan3D',`3D model of ${s.title} made by stock Hunyuan3D`)}
+      ${fig(`${A}still/${s.id}_final.webp`,'Octominer',`3D model of ${s.title} made by Octominer`)}</div><p>${STILL[s.id](s)}</p></div>`).join('')}
+    <p class="note">Both versions got the same image and the same random seeds. Stock gets no cleanup step here, so this compares whole pipelines, not training alone. The add-on barely changes the raw shape on these images, so most of the difference comes from finishing.</p>
+    <h4>What I measured</h4>
+    <ul>
+      <li><b>A full job:</b> 18.7 minutes at Maximum quality, for a model with 200,000 triangles and 4K color.</li>
+      <li><b>Fitting the model:</b> the shape network has 21 layers and doesn't fit on one 8 GB card. I put 17 layers on one card (5,224 MiB) and 4 on another (3,120 MiB). The split model gives exactly the same output as the unsplit one.</li>
+      <li><b>One card or two:</b> training on two cards was slightly slower than on one, 2.82 examples a second against 3.00, because the mining board's links between the cards are so thin.</li>
+      <li><b>System memory:</b> a Maximum-quality job now finishes under the 10 GB limit with zero out-of-memory kills.</li>
+    </ul>
+    <div class="s-two">${fig(BASE+'assets/img/octo-gpus.jpg','Peak GPU memory during one run. Every phase fits on 8 GB cards.','Chart of peak GPU memory for each phase of one run')}
+      ${fig(BASE+'assets/img/octo-memory.jpg','System memory during a full job with the fixed pipeline.','Chart of system memory staying under the 10 GB limit')}</div>
+    <h4>How a job runs</h4>
+    ${fig(BASE+'assets/img/octo-arch.svg','From a picture to a finished 3D model, and the safety checks around it.','Diagram: references, shape phase, paint phase, finish and refine, export, and the review studio, with supervision around every stage')}
+    <details><summary>Six training experiments: ${QUIZ.filter(q=>q.keep).length} kept, ${QUIZ.filter(q=>!q.keep).length} rejected</summary>
+      <ul>${QUIZ.map(q=>`<li><b>${q.n}.</b> ${q.what} ${q.why}</li>`).join('')}</ul></details>
+    <details><summary>Timeline: ${TL[0][0]} to ${TL[TL.length-1][0]}, 2026</summary>
+      <ul>${TL.map(([d,m,p])=>`<li><b>${d}.</b> ${m}. ${p}</li>`).join('')}</ul></details>
+    <p class="note">Built on Tencent's pretrained Hunyuan3D models.</p>`;
+};
+
 window.RICH['octominer']=(root,{BASE})=>{
   const S=K.scope(), A=BASE+'assets/octo/';
   root.classList.add('oct');
@@ -211,6 +247,8 @@ function rig(S,el){
     let k=PH.length-1; while(k>0&&PH[k].t>t)k--; if(k!==ph)apply(k);
     if(t>END){stopRun(); btn.textContent='↻ run it again'; if(fanS){fanS.stop();fanS=null;}}});
 }
+
+window.RICH['octominer'].simple=octSimple;
 
 /* ---------- 2. split the model (toy model calibrated to the measured split) ---------- */
 function split(S,el){

@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-// Projects, newest first. img files live in assets/img/.
+// Projects, newest first. img files live in assets/img/, or anywhere under assets/ if the name has a folder in it.
 const P=[
  {id:'octominer',name:'Octominer',rich:true,year:'2026',date:'Oct – Dec 2026',kind:'image-to-3D AI workstation',stack:'Linux, Python, PyTorch, CUDA, WebGL',
   pitch:"Our school was donated crypto-mining rigs, and I led a club project to turn one into an AI workstation that turns a single illustration into a 3D model. It runs Tencent's pretrained Hunyuan3D models on five RTX 3070 Ti cards, each with only 8 GB of memory, on a 2-core CPU with 16 GB of RAM.",
@@ -8,14 +8,15 @@ const P=[
    'Graphics fixes on top of the AI output: reference-guided texturing cut artwork error on a test dagger by 75.5%, and a guided rebuild of a chained sword kept all 293 links with 54% fewer triangles',
    'Training experiments with a small add-on (about 1.9 million trainable parameters) on top of the frozen model, including one 8.5-hour run, with every candidate checked against the model already in use'],
   hard:'Generation jobs kept dying, and it looked like the GPUs were out of memory. The real cause was the 10 GB system-memory limit on the worker: the AI models, texture finishing and normal baking were all holding memory at once. Handing each stage off to a fresh process and avoiding big texture copies let a full maximum-quality run finish with zero out-of-memory kills, without lowering quality or raising the limit.',
-  learned:"More GPUs don't automatically mean more speed. Two cards were actually slightly slower than one on these mining-board links, so I split the model only where it had to fit. And a falling training-loss curve is only a guess: some candidates looked better on paper but made worse models, so I kept the original. I built it with AI coding assistance, and my part was the integration, experiment design, systems work, testing and demos.",
+  learned:"More GPUs don't automatically mean more speed. Two cards were actually slightly slower than one on these mining-board links, so I split the model only where it had to fit. And a falling training-loss curve is only a guess: some candidates looked better on paper but made worse models, so I rejected those. I built it with AI coding assistance, and my part was the integration, experiment design, systems work, testing and demos.",
+  lead:[['harborsteel','a longsword'],['copperwind','a character in a blue jacket'],['embercleaver','a curved red blade'],['aster','a bust of a woman with purple hair'],['ranger','a hand']].map(([f,a])=>[`octo/still/${f}_final.webp`,`3D model of ${a}`]),leadCap:'Five 3D models it made, each from a single picture.',
   img:[['octo-arch.svg','How a job moves through the workstation, from reference image to shape, paint, finishing and export'],['octo-gpus.jpg','Peak GPU memory during one run: every phase fits under the 8 GB per-card limit'],['octo-memory.jpg','The fixed pipeline finishing a maximum-quality job under the 10 GB memory cap with zero crashes']]},
  {id:'brain-vs-brawn',name:'Brain vs Brawn',rich:true,year:'2026',date:'May 2026',kind:'1v1 fighting game',stack:'Unity, C#',
   pitch:'A 1v1 online fighting game: Mob, a psychic who fights with his mind, against Escanor, a sun-powered brawler. Two players face off over the network in a ruined courtyard full of cover that breaks apart.',
   built:['Movement, hitbox and hurtbox detection, health, damage, knockback, blocking, and round and UI systems','Two asymmetric fighters with their own move sets, with original 2D sprites, 3D models, VFX and SFX','Online play between two computers, breakable courtyard props, ragdolls and cinematic finishers'],
   hard:'Making hits feel solid, especially over the network. Every connecting hit now freezes both fighters for a split second (hit stop), attacks blend into each other much faster, and the attacker sees and hears the hit instantly instead of waiting on the network.',
   learned:'How fighting games create impact, and how to balance two very different characters by tuning move timing, stun and knockback through playtesting.',
-  img:[['bvb-1.jpg','Mob squares up to Escanor in the ruined courtyard'],['bvb-2.jpg','Mob in the arena, with his four abilities on the hotbar'],['bvb-3.jpg','A cinematic moment between the two fighters']]},
+  img:[['bvb/shots/01-final-prominence.jpg',"Final Prominence: Escanor brings the sun down on Mob's barrier"],['bvb/shots/02-psychic-grasp.jpg','Grasp: the star closes on Escanor'],['bvb/shots/12-character-select.jpg','Choosing a fighter']]},
  {id:'dewdrop-canyon',name:'Dewdrop Canyon',year:'2025',date:'Feb 2025',kind:'farming simulation',stack:'Unity, C#',
   pitch:'A Stardew Valley-inspired farming game built around one loop: plant, grow, harvest, sell, and reinvest.',
   built:['Movement and animation, crop growth, a shop, a day-night cycle and weather','Custom sprites and tools to support the full gameplay loop'],
@@ -338,7 +339,7 @@ requestAnimationFrame(fxLoop);
 // /projects/<id>/, /resume/, /sandbox/ and /simple/ each open straight to that view, and Back/Forward work.
 // BASE is wherever the site lives ("/" on odinsimonson.com, "/portfolio/" on github.io before the domain is connected).
 const BASE=(()=>{const s=document.currentScript;return s&&s.src?new URL('..',s.src).pathname:'/';})();
-const TITLES={'':'Odin Simonson · Portfolio',sandbox:'Sandbox · Odin Simonson',resume:'Resume · Odin Simonson',simple:'Odin Simonson · Projects'};
+const TITLES={'':'Odin Simonson · Portfolio',sandbox:'Sandbox · Odin Simonson',resume:'Resume · Odin Simonson',simple:'Odin Simonson · Projects and Resume'};
 let routing=false; // true while applying a URL, so applying it doesn't push a new history entry
 function currentPath(){
   if(!$('page').hidden&&pageIdx>=0)return 'projects/'+P[pageIdx].id;
@@ -358,10 +359,10 @@ function routeFromURL(){
 function applyRoute(){
   const r=routeFromURL(); routing=true;
   try{
-    if(typeof stopRich==='function')stopRich(); $('page').hidden=true; pageIdx=-1; $('plain').hidden=true;
+    if(typeof stopRich==='function')stopRich(); $('page').hidden=true; pageIdx=-1; if(!$('plain').hidden)hidePlain(); if(!r.startsWith('projects/'))fromPlain=false;
     if(r==='sandbox'||r==='resume'){if(view()!==r)openView(r);} else if(view())closeView();
     if(r.startsWith('projects/'))openPage(r.slice(9));
-    else if(r==='simple')$('plain').hidden=false;
+    else if(r==='simple')showPlain(plainTop);
   }finally{routing=false;}
   syncURL();
   return r;
@@ -373,19 +374,21 @@ let pageIdx=-1;
 // previous / next project tabs that stay at the middle of both sides while the page scrolls
 $('page').querySelector('.pin').insertAdjacentHTML('afterbegin','<nav class="pside" aria-label="Other projects"><button class="tbtn" id="pprev"></button><button class="tbtn" id="pnext"></button></nav>');
 // screenshot gallery: the first image large, the rest beside it
-const shots=p=>p.img?`<div class="shots">${p.img.map(([f,alt])=>`<figure><img src="${BASE}assets/img/${f}" alt="${alt}" loading="lazy"><figcaption>${alt}</figcaption></figure>`).join('')}</div>`:'';
+const imgSrc=f=>`${BASE}assets/${f.includes('/')?'':'img/'}${f}`;
+const shots=p=>p.img?`<div class="shots">${p.img.map(([f,alt])=>`<figure><img src="${imgSrc(f)}" alt="${alt}" loading="lazy"><figcaption>${alt}</figcaption></figure>`).join('')}</div>`:'';
 // Projects with rich:true get an interactive page from assets/rich/<id>.js (loaded on first open).
 // Each module registers RICH[id]=(root,{BASE,p})=>dispose, and dispose stops its loops and sounds.
 var richOff=null, richLoads={};
 function loadAsset(tag,attrs){return new Promise((ok,no)=>{const e=document.createElement(tag);Object.assign(e,attrs);e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
 function loadRich(id){
-  const v='?v=10';
+  const v='?v=11';
   richLoads.kit=richLoads.kit||Promise.all([loadAsset('link',{rel:'stylesheet',href:BASE+'assets/rich/rich.css'+v}),loadAsset('script',{src:BASE+'assets/rich/kit.js'+v})]);
   return richLoads[id]=richLoads[id]||richLoads.kit.then(()=>loadAsset('script',{src:`${BASE}assets/rich/${id}.js${v}`})).then(()=>window.RICH[id]);
 }
 function stopRich(){if(richOff){try{richOff();}catch(e){}richOff=null;}}
 function openPage(id){
   const i=P.findIndex(p=>p.id===id); if(i<0)return; stopRich(); pageIdx=i; const p=P[i];
+  if(!$('plain').hidden){hidePlain(); fromPlain=true;} // opened from Simple Mode: closing the page goes back there
   const prev=P[(i+P.length-1)%P.length], next=P[(i+1)%P.length];
   $('ppath').textContent=`odin@portfolio: ~/projects/${p.id}`;
   const story=`<div class="secs"><div><h2>## what I built</h2><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul></div><div><h2>## hardest part</h2><p>${p.hard}</p></div><div><h2>## what I learned</h2><p>${p.learned}</p></div></div>`;
@@ -404,12 +407,28 @@ function openPage(id){
   }
   $('page').hidden=false; $('page').querySelector('.pin').scrollTop=0; if(!document.activeElement.closest('.pside'))$('pback').focus(); syncURL();
 }
-function closePage(){stopRich();$('page').hidden=true;pageIdx=-1;syncURL();}
+function closePage(){stopRich();$('page').hidden=true;pageIdx=-1;if(fromPlain){showPlain(plainTop);$('fun').focus({preventScroll:true});}syncURL();}
 $('pback').onclick=closePage;
-$('plist').innerHTML=P.map(p=>`<article><h2>${p.name}</h2><div class="meta">${p.date} · ${p.kind} · ${p.stack}</div>${p.img?`<img class="pimg" src="${BASE}assets/img/${p.img[0][0]}" alt="${p.img[0][1]}" loading="lazy">`:''}<p>${p.pitch}</p><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul><p><b>Hardest part:</b> ${p.hard}</p><p><b>What I learned:</b> ${p.learned}</p></article>`).join('');
-function closePlain(){$('plain').hidden=true;syncURL();}
-$('skip').onclick=()=>{$('plain').hidden=false;$('fun').focus();syncURL();};
+/* Simple Mode: everything on one plain page. The projects come from P, and the interactive ones add their own simple
+   sections (RICH[id].simple, next to the data they share). The resume is copied from the terminal's resume view. */
+let fromPlain=false, plainTop=0, plainReady=null; // plainTop: where you were on the page when a project opened
+$('plist').innerHTML=P.map(p=>`<article id="s-${p.id}"><h3>${p.name}</h3><div class="meta">${p.date} · ${p.kind} · ${p.stack}</div>${p.lead?`<figure class="plead"><div>${p.lead.map(([f,a])=>`<img src="${BASE}assets/${f}" alt="${a}" loading="lazy">`).join('')}</div><figcaption>${p.leadCap}</figcaption></figure>`:p.img?`<img class="pimg" src="${imgSrc(p.img[0][0])}" alt="${p.img[0][1]}" loading="lazy">`:''}<p>${p.pitch}</p><h4>What I built</h4><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul><h4>Hardest part</h4><p>${p.hard}</p><h4>What I learned</h4><p>${p.learned}</p>${p.rich?`<div class="pextra" data-x="${p.id}"></div><p><button data-open="${p.id}">Open the interactive version →</button></p>`:''}</article>`).join('');
+if($('pjump'))$('pjump').innerHTML=P.map(p=>`<a href="#s-${p.id}" data-jump="s-${p.id}">${p.name}</a>`).join('');
+if($('presume'))$('presume').innerHTML=[...document.querySelectorAll('#resume .rsec')].filter(x=>!x.querySelector('#rproj')).map(x=>{
+  const c=x.cloneNode(true), h=c.querySelector('h2'), t=h.textContent.replace(/^#+\s*/,''); h.remove(); return `<article><h3>${t[0].toUpperCase()+t.slice(1)}</h3>${c.innerHTML}</article>`;}).join('');
+function showPlain(top=0){
+  $('plain').hidden=false; fromPlain=false; plainTop=0;
+  plainReady=plainReady||Promise.all([...document.querySelectorAll('.pextra')].map(x=>loadRich(x.dataset.x).then(m=>{x.innerHTML=m.simple({BASE});}).catch(()=>{})));
+  plainEl.scrollTop=top; if(top)plainReady.then(()=>{if(!$('plain').hidden)plainEl.scrollTop=top;});
+}
+function hidePlain(){plainTop=plainEl.scrollTop; plainEl.querySelectorAll('video').forEach(v=>v.pause()); $('plain').hidden=true;}
+function closePlain(){hidePlain();plainTop=0;syncURL();}
+$('skip').onclick=()=>{showPlain();$('fun').focus();syncURL();};
 $('fun').onclick=closePlain;
+$('plain').addEventListener('click',e=>{const a=e.target.closest('[data-jump]'); if(!a)return; e.preventDefault();
+  // the sections above can still be filling in, so wait for them (briefly) before scrolling
+  Promise.race([plainReady,new Promise(r=>setTimeout(r,1500))]).then(()=>{const t=$(a.dataset.jump); if(t){t.scrollIntoView({block:'start'}); t.tabIndex=-1; t.focus({preventScroll:true});}});});
+$('plain').addEventListener('play',e=>plainEl.querySelectorAll('video').forEach(v=>{if(v!==e.target)v.pause();}),true); // one video at a time
 const plainEl=$('plain');
 try{if(localStorage.getItem('odin-plain')==='light')plainEl.classList.add('light');}catch(e){}
 function syncPmode(){$('pmode').textContent=plainEl.classList.contains('light')?'☾ Dark mode':'☀ Light mode';}
