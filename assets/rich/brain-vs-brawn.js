@@ -242,7 +242,8 @@ const CINE=[
 // screenshots, full size in assets/bvb/shots/ and small copies for the grids in shots/t/
 const GALLERY=[['01-final-prominence',"Final Prominence: Escanor brings the sun down on Mob's barrier"],['02-psychic-grasp','Grasp: the star closes on Escanor'],['03-kneel',"Kneel: Escanor's stomp cracks the floor open with sunlight"],['04-upside-down-mob','Mob, upside down in front of Escanor as the floor splits'],
   ['05-mind-lock','Mind Lock: Escanor frozen mid-swing, with his copies behind him'],['06-eclipse','Eclipse: Escanor stops right in front of the sun'],['07-mob-loses-control','Mob loses control'],['08-power-bomb','Power bomb: Escanor with Mob held overhead'],
-  ['09-the-one','The One: Escanor alight, holding Rhitta, his axe'],['10-gameplay-impact-frame','Gameplay: an impact frame as a hit lands'],['11-title-screen','The title screen'],['12-character-select','Choosing a fighter']];
+  ['09-the-one','The One: Escanor alight, holding Rhitta, his axe'],['10-gameplay-impact-frame','Gameplay: an impact frame as a hit lands'],['11-title-screen','The title screen'],['12-character-select',"Choosing a fighter. Art by Ripley O'Neil"]];
+const ART="Character select art by Ripley O'Neil.";
 
 // The simple version of this page (Simple Mode, app.js): the same data with nothing to operate.
 const bvbSimple=({BASE})=>{
@@ -268,7 +269,7 @@ const bvbSimple=({BASE})=>{
       <tbody>${rows.map(([n,t,b,a])=>`<tr><th scope="row">${cap(n)}${t?`<small>${cap(t)}</small>`:''}</th><td>${b}</td><td>${a}</td></tr>`).join('')}</tbody></table>
     <h4>Screenshots</h4>
     <div class="s-gal">${GALLERY.map(([f,c])=>`<figure><a href="${A}shots/${f}.jpg" target="_blank" rel="noopener"><img src="${A}shots/t/${f}.jpg" alt="${c}" loading="lazy"></a><figcaption>${c}</figcaption></figure>`).join('')}</div>
-    <p class="note">The low-poly models and animations are my own. ${FIGHTERS.esc.credit}</p>`;
+    <p class="note">The low-poly models and animations are my own. ${ART} ${FIGHTERS.esc.credit}</p>`;
 };
 
 window.RICH['brain-vs-brawn']=(root,{BASE})=>{
@@ -342,7 +343,7 @@ window.RICH['brain-vs-brawn']=(root,{BASE})=>{
     <div class="stat"><b data-n="${CINE.length}">0</b><span>big moves to step through</span></div></div></section>
 
   <section class="rwin rv"><div class="rbar"><span>screenshots/</span><span class="dim">click to enlarge · arrow keys to browse</span></div>
-    <div class="rbody"><div class="rgal">${GALLERY.map((g,i)=>`<button data-g="${i}" aria-label="Open screenshot: ${g[1]}"><img src="${A}shots/t/${g[0]}.jpg" alt="${g[1]}" loading="lazy"></button>`).join('')}</div></div></section>`;
+    <div class="rbody"><div class="rgal">${GALLERY.map((g,i)=>`<button data-g="${i}" aria-label="Open screenshot: ${g[1]}"><img src="${A}shots/t/${g[0]}.jpg" alt="${g[1]}" loading="lazy"></button>`).join('')}</div><p class="bvb-credit" style="margin-top:8px">${ART}</p></div></section>`;
 
   K.reveal(S,root);
   root.querySelectorAll('.stat b').forEach(b=>K.count(S,b,+b.dataset.n));

@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id);
-// Projects, newest first. img files live in assets/img/, or anywhere under assets/ if the name has a folder in it.
-const P=[
+// Projects, newest first. hide:true keeps a project off the site (no crate, page or Simple Mode section) but still on the resume.
+// img files live in assets/img/, or anywhere under assets/ if the name has a folder in it.
+const ALL=[
  {id:'octominer',name:'Octominer',rich:true,year:'2026',date:'Oct – Dec 2026',kind:'image-to-3D AI workstation',stack:'Linux, Python, PyTorch, CUDA, WebGL',
   pitch:"Our school was donated crypto-mining rigs, and I led a club project to turn one into an AI workstation that turns a single illustration into a 3D model. It runs Tencent's pretrained Hunyuan3D models on five RTX 3070 Ti cards, each with only 8 GB of memory, on a 2-core CPU with 16 GB of RAM.",
   built:['Split the 3D shape model across two GPUs so it fits in 8 GB cards (peaks of about 5.2 GB and 3.1 GB), with a separate painting phase spread over up to three cards',
@@ -13,26 +14,27 @@ const P=[
   img:[['octo-arch.svg','How a job moves through the workstation, from reference image to shape, paint, finishing and export'],['octo-gpus.jpg','Peak GPU memory during one run: every phase fits under the 8 GB per-card limit'],['octo-memory.jpg','The fixed pipeline finishing a maximum-quality job under the 10 GB memory cap with zero crashes']]},
  {id:'brain-vs-brawn',name:'Brain vs Brawn',rich:true,year:'2026',date:'May 2026',kind:'1v1 fighting game',stack:'Unity, C#',
   pitch:'A 1v1 online fighting game: Mob, a psychic who fights with his mind, against Escanor, a sun-powered brawler. Two players face off over the network in a ruined courtyard full of cover that breaks apart.',
-  built:['Movement, hitbox and hurtbox detection, health, damage, knockback, blocking, and round and UI systems','Two asymmetric fighters with their own move sets, with original 2D sprites, 3D models, VFX and SFX','Online play between two computers, breakable courtyard props, ragdolls and cinematic finishers'],
+  built:['Movement, hitbox and hurtbox detection, health, damage, knockback, blocking, and round and UI systems','Two asymmetric fighters with their own move sets, with original 2D sprites, 3D models, VFX and SFX',"Character select screen built from art drawn by Ripley O'Neil",'Online play between two computers, breakable courtyard props, ragdolls and cinematic finishers'],
   hard:'Making hits feel solid, especially over the network. Every connecting hit now freezes both fighters for a split second (hit stop), attacks blend into each other much faster, and the attacker sees and hears the hit instantly instead of waiting on the network.',
   learned:'How fighting games create impact, and how to balance two very different characters by tuning move timing, stun and knockback through playtesting.',
-  img:[['bvb/shots/01-final-prominence.jpg',"Final Prominence: Escanor brings the sun down on Mob's barrier"],['bvb/shots/02-psychic-grasp.jpg','Grasp: the star closes on Escanor'],['bvb/shots/12-character-select.jpg','Choosing a fighter']]},
- {id:'dewdrop-canyon',name:'Dewdrop Canyon',year:'2025',date:'Feb 2025',kind:'farming simulation',stack:'Unity, C#',
+  img:[['bvb/shots/01-final-prominence.jpg',"Final Prominence: Escanor brings the sun down on Mob's barrier"],['bvb/shots/02-psychic-grasp.jpg','Grasp: the star closes on Escanor'],['bvb/shots/12-character-select.jpg',"Choosing a fighter. Art by Ripley O'Neil"]]},
+ {id:'dewdrop-canyon',name:'Dewdrop Canyon',hide:true,year:'2024',date:'Jun 2024',kind:'farming game',stack:'Python, CMU CS Academy',
   pitch:'A Stardew Valley-inspired farming game built around one loop: plant, grow, harvest, sell, and reinvest.',
-  built:['Movement and animation, crop growth, a shop, a day-night cycle and weather','Custom sprites and tools to support the full gameplay loop'],
-  hard:'Getting crop growth, the shop, the clock and the weather to work as one connected economy instead of separate features.',
-  learned:'How to design a game economy around a core loop, and how custom tools make content faster to add.'},
- {id:'physics-sim',name:'2D Physics Simulation',year:'2024',date:'Mar 2024',kind:'teaching engine',stack:'Unity, C#',
+  built:['Movement and animation, tilling, planting and harvesting, a seed shop with four crops, and a day-night cycle','The full gameplay loop in about 580 lines of Python, with art from the Tiny Wonder Farm asset pack by butterymilk'],
+  hard:'Getting the planting, the nights, the harvest and the shop to work as one connected loop instead of separate features.',
+  learned:'How to design a game economy around a core loop.'},
+ {id:'physics-sim',name:'2D Physics Simulation',hide:true,year:'2024',date:'Mar 2024',kind:'teaching engine',stack:'Unity, C#',
   pitch:'A real-time 2D physics engine built from the math up, with dozens of circles colliding and bouncing at once.',
   built:['Circle-collision detection and response, implemented from textbooks and technical write-ups','Quadtrees and per-frame collision resolution that keep 50+ moving objects smooth'],
   hard:'Performance. Checking every object against every other gets slow fast, so quadtrees limit the checks to objects that are near each other.',
   learned:'The math behind collisions, and how to turn a textbook explanation into working code with feedback from a mentor.'},
- {id:'countdown-timer',name:'School Period Countdown Timer',year:'2023',date:'Nov 2023',kind:'customizable app',stack:'HTML, CSS, JavaScript',
-  pitch:'A class timer with a live countdown to the end of each period that adapts to shortened and extended bell schedules.',
-  built:["A live countdown that follows the school's bell schedule, including shortened and extended days",'Threshold-based color alerts, including a warning at 10 minutes left'],
-  hard:'Handling every kind of bell schedule so the countdown is always right, whatever kind of day it is.',
+ {id:'countdown-timer',name:'School Period Countdown Timer',hide:true,year:'2023',date:'Nov 2023',kind:'class timer',stack:'Python, CMU CS Academy',
+  pitch:"A class timer built around my school's bell schedule.",
+  built:["A class timer built around the school's bell schedule, with its periods, two lunches and passing periods",'Color alerts that go from green to orange under 5 minutes and red under 2, with animated falling blossoms'],
+  hard:'Turning a whole school day into code: the periods, two lunches and the passing time between them.',
   learned:'Designing for a quick glance: the color tells you how much time is left before you read a single number.'}
 ];
+const P=ALL.filter(p=>!p.hide);
 
 /* ---------- themes ---------- */
 const THEMES={amber:'#ffb000',green:'#45ff8f',matrix:'#00ff41',lime:'#b6ff3a',mint:'#9dffcf',teal:'#2ee6c5',cyan:'#3ff0ff',sky:'#5ab8ff',blue:'#7cc7ff',ice:'#bfe8ff',violet:'#8f6bff',purple:'#b46bff',lavender:'#c8a8ff',magenta:'#ff3cf0',pink:'#ff8fc8',hotpink:'#ff3ea5',rose:'#ff6f91',ruby:'#e0115f',crimson:'#e8173c',red:'#ff4a4a',scarlet:'#ff2400',coral:'#ff7f6a',orange:'#ff8a1f',gold:'#ffd43a',white:'#e9e9e9'};
@@ -381,7 +383,7 @@ const shots=p=>p.img?`<div class="shots">${p.img.map(([f,alt])=>`<figure><img sr
 var richOff=null, richLoads={};
 function loadAsset(tag,attrs){return new Promise((ok,no)=>{const e=document.createElement(tag);Object.assign(e,attrs);e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
 function loadRich(id){
-  const v='?v=11';
+  const v='?v=12';
   richLoads.kit=richLoads.kit||Promise.all([loadAsset('link',{rel:'stylesheet',href:BASE+'assets/rich/rich.css'+v}),loadAsset('script',{src:BASE+'assets/rich/kit.js'+v})]);
   return richLoads[id]=richLoads[id]||richLoads.kit.then(()=>loadAsset('script',{src:`${BASE}assets/rich/${id}.js${v}`})).then(()=>window.RICH[id]);
 }
@@ -389,11 +391,11 @@ function stopRich(){if(richOff){try{richOff();}catch(e){}richOff=null;}}
 function openPage(id){
   const i=P.findIndex(p=>p.id===id); if(i<0)return; stopRich(); pageIdx=i; const p=P[i];
   if(!$('plain').hidden){hidePlain(); fromPlain=true;} // opened from Simple Mode: closing the page goes back there
-  const prev=P[(i+P.length-1)%P.length], next=P[(i+1)%P.length];
+  const prev=P[(i+P.length-1)%P.length], next=P[(i+1)%P.length], two=P.length<3, noPrev=two&&i===0, noNext=two&&i===P.length-1; // with two projects, only one arrow each
   $('ppath').textContent=`odin@portfolio: ~/projects/${p.id}`;
   const story=`<div class="secs"><div><h2>## what I built</h2><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul></div><div><h2>## hardest part</h2><p>${p.hard}</p></div><div><h2>## what I learned</h2><p>${p.learned}</p></div></div>`;
-  const nav=`<div class="pnav"><button class="tbtn" data-open="${prev.id}">‹ ${prev.id}</button><button class="tbtn" data-open="${next.id}">${next.id} ›</button></div>`;
-  [['pprev','‹','Previous',prev],['pnext','›','Next',next]].forEach(([b,a,w,q])=>{const e=$(b); e.dataset.open=q.id; e.innerHTML=`<b>${a}</b><span>${q.id}</span>`; e.setAttribute('aria-label',`${w} project: ${q.name}`); e.title=`${w}: ${q.name}`;});
+  const nav=`<div class="pnav">${noPrev?'<span></span>':`<button class="tbtn" data-open="${prev.id}">‹ ${prev.id}</button>`}${noNext?'':`<button class="tbtn" data-open="${next.id}">${next.id} ›</button>`}</div>`;
+  [['pprev','‹','Previous',prev,noPrev],['pnext','›','Next',next,noNext]].forEach(([b,a,w,q,off])=>{const e=$(b); e.hidden=off; e.dataset.open=q.id; e.innerHTML=`<b>${a}</b><span>${q.id}</span>`; e.setAttribute('aria-label',`${w} project: ${q.name}`); e.title=`${w}: ${q.name}`;});
   $('pbody').classList.toggle('wide',!!p.rich);
   if(p.rich){
     $('pbody').innerHTML=`<div class="dim">${p.date} · ${p.kind} · ${p.stack}</div><h1>${p.name}</h1>
@@ -414,7 +416,9 @@ $('pback').onclick=closePage;
 let fromPlain=false, plainTop=0, plainReady=null; // plainTop: where you were on the page when a project opened
 $('plist').innerHTML=P.map(p=>`<article id="s-${p.id}"><h3>${p.name}</h3><div class="meta">${p.date} · ${p.kind} · ${p.stack}</div>${p.lead?`<figure class="plead"><div>${p.lead.map(([f,a])=>`<img src="${BASE}assets/${f}" alt="${a}" loading="lazy">`).join('')}</div><figcaption>${p.leadCap}</figcaption></figure>`:p.img?`<img class="pimg" src="${imgSrc(p.img[0][0])}" alt="${p.img[0][1]}" loading="lazy">`:''}<p>${p.pitch}</p><h4>What I built</h4><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul><h4>Hardest part</h4><p>${p.hard}</p><h4>What I learned</h4><p>${p.learned}</p>${p.rich?`<div class="pextra" data-x="${p.id}"></div><p><button data-open="${p.id}">Open the interactive version →</button></p>`:''}</article>`).join('');
 if($('pjump'))$('pjump').innerHTML=P.map(p=>`<a href="#s-${p.id}" data-jump="s-${p.id}">${p.name}</a>`).join('');
-if($('presume'))$('presume').innerHTML=[...document.querySelectorAll('#resume .rsec')].filter(x=>!x.querySelector('#rproj')).map(x=>{
+const resumeList=ps=>ps.map(p=>`<div><div class="rrow"><b>${p.name} <span class="dim">(${p.kind}; ${p.stack})</span></b><span class="dim">${p.date}</span></div><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul></div>`).join('');
+if($('presume'))$('presume').innerHTML=[...document.querySelectorAll('#resume .rsec')].map(x=>{
+  if(x.querySelector('#rproj')){const old=ALL.filter(p=>p.hide); return old.length?`<article><h3>Earlier projects</h3>${resumeList(old)}</article>`:'';} // the rest have their own sections above
   const c=x.cloneNode(true), h=c.querySelector('h2'), t=h.textContent.replace(/^#+\s*/,''); h.remove(); return `<article><h3>${t[0].toUpperCase()+t.slice(1)}</h3>${c.innerHTML}</article>`;}).join('');
 function showPlain(top=0){
   $('plain').hidden=false; fromPlain=false; plainTop=0;
@@ -454,7 +458,7 @@ function closeView(){document.body.classList.remove('open');hideT=setTimeout(()=
 function openSandbox(){openView('sandbox');}
 $('wclose').onclick=()=>exec('exit');
 $('rclose').onclick=()=>exec('exit');
-$('rproj').innerHTML=P.map(p=>`<div><div class="rrow"><b>${p.name} <span class="dim">(${p.kind}; ${p.stack})</span></b><span class="dim">${p.date}</span></div><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul></div>`).join('');
+$('rproj').innerHTML=resumeList(ALL);
 function setGrav(v){
   const was=grav; grav=v; world.classList.toggle('flipped',v<0);
   if(v===0&&was!==0&&worldReady) // particles keep a bit of their fall and start drifting, like the crates
@@ -503,7 +507,7 @@ const crates=P.map(p=>{
   el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
   return c;
 });
-// size crates so all six fit side by side when there's room
+// size crates so they all fit side by side when there's room
 function sizeCrates(){
   const fw=world.clientWidth, n=crates.length;
   const w=Math.max(96,Math.min(170,Math.floor((fw-16)/n)-10)), h=Math.max(62,Math.round(w*.55));

@@ -18,8 +18,9 @@ NAME = "Odin Simonson"
 
 def projects():
     js = open(os.path.join(ROOT, "assets", "app.js"), encoding="utf-8").read()
-    block = js[js.index("const P=["):js.index("];", js.index("const P=["))]
-    return re.findall(r"\{id:'([^']+)',name:'([^']+)'", block)
+    block = js[js.index("const ALL=["):js.index("];", js.index("const ALL=["))]
+    # hidden projects (hide:true right after the name) don't get a page
+    return re.findall(r"\{id:'([^']+)',name:'([^']+)'(?!,hide:true)", block)
 
 
 def page(template, path, title, absolute=False):
