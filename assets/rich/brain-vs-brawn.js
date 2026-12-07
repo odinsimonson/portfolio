@@ -272,11 +272,18 @@ const bvbSimple=({BASE})=>{
     <p class="note">The low-poly models and animations are my own. ${ART} ${FIGHTERS.esc.credit}</p>`;
 };
 
-window.RICH['brain-vs-brawn']=(root,{BASE})=>{
+window.RICH['brain-vs-brawn']=(root,{BASE,p})=>{
   const S=K.scope(), A=BASE+'assets/bvb/';
   root.classList.add('bvb');
   const graveCol=c=>`<div class="grave-col ${c}"><h3>${FIGHTERS[c].name}</h3>${GRAVE[c].map((g,i)=>`<button class="grave-btn" data-gc="${c}" data-gi="${i}"><b>${g.n}</b><small>${g.d}</small></button>`).join('')}</div>`;
   root.innerHTML=`
+  <section class="rwin rv" id="play"><div class="rbar"><span>brain_vs_brawn.exe</span><span class="dim">the real game, right here on the page</span></div>
+    <div class="rbody">
+      <div class="rhead"><h2>Play the game</h2><p>Fight the computer on Easy, Normal or Hard, or send a friend a join code and fight them online.</p></div>
+      <div class="game"></div>
+      <div class="game-foot"><p class="rnote"></p><button class="tbtn" hidden>■ stop the game</button><a class="tbtn" href="${p.play.url}" target="_blank" rel="noopener">open it on itch.io ↗</a></div>
+    </div></section>
+
   <section class="rwin rv" id="sel"><div class="rbar"><span>select_fighter.exe</span><span class="dim">drag to spin · click a move to watch it · click the model to play with your keyboard</span></div>
     <div class="rbody">
       <div class="bvb-tabs"><button class="bvb-tab mob on" data-c="mob"><b>MOB</b><small>the psychic</small></button><div class="bvb-vs" aria-hidden="true">VS</div><button class="bvb-tab esc" data-c="esc"><b>ESCANOR</b><small>the sun</small></button></div>
@@ -351,6 +358,7 @@ window.RICH['brain-vs-brawn']=(root,{BASE})=>{
   root.querySelectorAll('.rgal button').forEach(b=>b.onclick=()=>{closeLb=K.lightbox(GALLERY.map(g=>[`${A}shots/${g[0]}.jpg`,g[1]]),+b.dataset.g);});
   S.add(()=>closeLb&&closeLb());
 
+  playGame(S,root.querySelector('#play'),A,p.play);
   fighterSelect(S,root.querySelector('#sel'),A);
   hitLab(S,root.querySelector('#lab'));
 
@@ -367,6 +375,30 @@ window.RICH['brain-vs-brawn']=(root,{BASE})=>{
 };
 
 window.RICH['brain-vs-brawn'].simple=bvbSimple;
+
+/* ---------- the game itself ---------- */
+// itch.io's own player for the game. It's a big download, so nothing loads until you press play.
+function playGame(S,el,A,play){
+  const box=el.querySelector('.game'), note=el.querySelector('.rnote'), stop=el.querySelector('.game-foot button');
+  const touch=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
+  const poster=()=>{
+    box.innerHTML=`<img src="${A}shots/01-final-prominence.jpg" alt="Escanor brings the sun down on Mob's barrier">${touch?'<p>This one needs a keyboard and a mouse. Come back on a computer to play!</p>':'<button>▶ PLAY</button>'}`;
+    box.classList.remove('on'); stop.hidden=true;
+    note.textContent=touch?'':'You need a keyboard and a mouse, and Chrome or Edge works best. The first time, it downloads about 160 MB.';
+    if(!touch)box.querySelector('button').onclick=start;
+  };
+  const start=()=>{
+    const f=document.createElement('iframe');
+    f.title='Brain vs Brawn, the game'; f.allow='autoplay; fullscreen; gamepad'; f.allowFullscreen=true;
+    f.src=`https://itch.io/embed-upload/${play.embed}?color=08060c`;
+    box.replaceChildren(f); box.classList.add('on'); stop.hidden=false; f.focus();
+    note.textContent="If it doesn't load here, open it on itch.io instead.";
+    box.scrollIntoView({block:'center',behavior:K.reduce?'auto':'smooth'});
+  };
+  stop.onclick=()=>{poster(); box.querySelector('button').focus({preventScroll:true});};
+  S.add(()=>box.replaceChildren()); // closing the page has to end the game too, or it keeps running with its sound on
+  poster();
+}
 
 /* ---------- 3D fighter select ---------- */
 const fx=v=>String(Math.round(v*100)/100);

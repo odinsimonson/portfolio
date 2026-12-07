@@ -1,5 +1,7 @@
 const $=id=>document.getElementById(id);
 // Projects, newest first. hide:true keeps a project off the site (no crate, page or Simple Mode section) but still on the resume.
+// play: the game's itch.io page, and the number of the upload that runs on our page. Uploading a new file on itch.io can change
+// the number: look for html/<number>/index.html in the source of the game's itch.io page.
 // img files live in assets/img/, or anywhere under assets/ if the name has a folder in it.
 const ALL=[
  {id:'octominer',name:'Octominer',rich:true,year:'2026',date:'Oct – Dec 2026',kind:'image-to-3D AI workstation',stack:'Linux, Python, PyTorch, CUDA, WebGL',
@@ -12,11 +14,11 @@ const ALL=[
   learned:"More GPUs don't automatically mean more speed. Two cards were actually slightly slower than one on these mining-board links, so I split the model only where it had to fit. And a falling training-loss curve is only a guess: some candidates looked better on paper but made worse models, so I rejected those. I built it with AI coding assistance, and my part was the integration, experiment design, systems work, testing and demos.",
   lead:[['harborsteel','a longsword'],['copperwind','a character in a blue jacket'],['embercleaver','a curved red blade'],['aster','a bust of a woman with purple hair'],['ranger','a hand']].map(([f,a])=>[`octo/still/${f}_final.webp`,`3D model of ${a}`]),leadCap:'Five 3D models it made, each from a single picture.',
   img:[['octo-arch.svg','How a job moves through the workstation, from reference image to shape, paint, finishing and export'],['octo-gpus.jpg','Peak GPU memory during one run: every phase fits under the 8 GB per-card limit'],['octo-memory.jpg','The fixed pipeline finishing a maximum-quality job under the 10 GB memory cap with zero crashes']]},
- {id:'brain-vs-brawn',name:'Brain vs Brawn',rich:true,year:'2026',date:'May 2026',kind:'1v1 fighting game',stack:'Unity, C#',
+ {id:'brain-vs-brawn',name:'Brain vs Brawn',rich:true,play:{url:'https://odinsi.itch.io/brain-vs-brawn',embed:21191187},year:'2026',date:'May 2026',kind:'1v1 fighting game',stack:'Unity, C#',
   pitch:'A 1v1 online fighting game: Mob, a psychic who fights with his mind, against Escanor, a sun-powered brawler. Two players face off over the network in a ruined courtyard full of cover that breaks apart.',
-  built:['Movement, hitbox and hurtbox detection, health, damage, knockback, blocking, and round and UI systems','Two asymmetric fighters with their own move sets, with original 2D sprites, 3D models, VFX and SFX',"Character select screen built from art drawn by Ripley O'Neil",'Online play between two computers, breakable courtyard props, ragdolls and cinematic finishers'],
+  built:['Movement, hitbox and hurtbox detection, health, damage, knockback, blocking, and round and UI systems',"Two asymmetric fighters with their own move sets, my own character models and animations, and voice lines by me and Ripley O'Neil","Character select screen built from art drawn by Ripley O'Neil. The arena, some visual effects and most sound effects come from asset packs",'Online play between two computers, breakable courtyard props, ragdolls and cinematic finishers'],
   hard:'Making hits feel solid, especially over the network. Every connecting hit now freezes both fighters for a split second (hit stop), attacks blend into each other much faster, and the attacker sees and hears the hit instantly instead of waiting on the network.',
-  learned:'How fighting games create impact, and how to balance two very different characters by tuning move timing, stun and knockback through playtesting.',
+  learned:'How fighting games create impact, and how to balance two very different characters by tuning move timing, stun and knockback through playtesting. I built it with AI coding assistance, and my part was the design, the direction, the character models and the animations.',
   img:[['bvb/shots/01-final-prominence.jpg',"Final Prominence: Escanor brings the sun down on Mob's barrier"],['bvb/shots/02-psychic-grasp.jpg','Grasp: the star closes on Escanor'],['bvb/shots/12-character-select.jpg',"Choosing a fighter. Art by Ripley O'Neil"]]},
  {id:'dewdrop-canyon',name:'Dewdrop Canyon',hide:true,year:'2024',date:'Jun 2024',kind:'farming game',stack:'Python, CMU CS Academy',
   pitch:'A Stardew Valley-inspired farming game built around one loop: plant, grow, harvest, sell, and reinvest.',
@@ -93,6 +95,7 @@ const C={
   help(){print(`<span class="hi">available commands</span>
   <span class="hi">✦ ${L('run sandbox')}</span>    open the sandbox
   ${L('ls')}${' '.repeat(15)}list projects
+  ${L('play')}${' '.repeat(13)}play Brain vs Brawn in your browser
   info &lt;project&gt;   read about a project
   open &lt;project&gt;   jump straight to it
   theme &lt;color&gt;    change colors (${L('themes','see all')})
@@ -110,8 +113,11 @@ some commands are hidden.</span>`);},
     if(!p)return print(a?`info: ${esc(a)}: no such project. try ${L('ls')}`:`usage: info &lt;project&gt;  (try ${L('info brain-vs-brawn')})`,'err');
     print(`<span class="hi"># ${p.name}</span>  <span class="dim">${p.year} · ${p.stack}</span>
 ${p.pitch}
-<button class="tbtn go" data-open="${p.id}">[ take me there › ]</button>`);},
+<button class="tbtn go" data-open="${p.id}">[ take me there › ]</button>${p.play?` <button class="tbtn go" data-cmd="play ${p.id}">[ ▶ play it ]</button>`:''}`);},
   open(a){const p=find(a);if(!p)return print(a?`open: ${esc(a)}: not found`:'usage: open &lt;project&gt;','err');openPage(p.id);},
+  play(a){const p=a?find(a):P.find(p=>p.play);
+    if(!p||!p.play)return print(`play: ${p?p.name+" isn't a game you can play here":esc(a)+': not found'}. try ${L('play')}`,'err');
+    openPage(p.id,'play');},
   async run(a){
     if(a==='sandbox'||a==='lobby'){if(sandboxOpen())return print('the sandbox is already open, look left ←','dim');print('✦ unfolding the sandbox...','hi');openSandbox();sandboxHelp();return;}
     const p=find(a);if(!p)return print(a?`run: ${esc(a)}: not found. try ${L('run sandbox')}`:`usage: run &lt;project&gt; or ${L('run sandbox')}`,'err');
@@ -189,7 +195,7 @@ cmd.addEventListener('keydown',e=>{
   else if(e.key==='ArrowDown'){hi=Math.min(hist.length,hi+1);cmd.value=hist[hi]||'';e.preventDefault();}
   else if(e.key==='Tab'){e.preventDefault();const parts=cmd.value.split(' ');const last=parts.pop().toLowerCase();
     const first=(parts[0]||'').toLowerCase();
-    const pool=!parts.length?Object.keys(C):first==='theme'?Object.keys(THEMES):first==='brush'||first==='rain'?Object.keys(MAT):first==='gravity'?['on','off','flip']:first==='run'?['sandbox',...P.map(p=>p.id)]:P.map(p=>p.id);
+    const pool=!parts.length?Object.keys(C):first==='theme'?Object.keys(THEMES):first==='brush'||first==='rain'?Object.keys(MAT):first==='gravity'?['on','off','flip']:first==='run'?['sandbox',...P.map(p=>p.id)]:first==='play'?P.filter(p=>p.play).map(p=>p.id):P.map(p=>p.id);
     const m=pool.filter(x=>x.startsWith(last));
     if(m.length===1){parts.push(m[0]);cmd.value=parts.join(' ')+(parts.length===1?' ':'');}else if(m.length>1)print(m.join('  '),'dim');}
 });
@@ -208,7 +214,7 @@ function setChips(){
       +`<span class="clabel">actions</span>${B('rain','rain')}${B('gravity flip','flip gravity')}${B('quake','quake')}${B('reset','⟲ reset')}${B('exit','exit')}`;
   }else{
     const rest=v==='resume'?['ls','help','exit']:['help','ls','resume','themes','secret'];
-    html=B('run sandbox','✦ run sandbox','sandbox',' big')+rest.map(c=>B(c,c)).join('');
+    html=B('run sandbox','✦ run sandbox','sandbox',' big')+B('play','▶ play my game')+rest.map(c=>B(c,c)).join('');
   }
   $('chips').innerHTML=html; mountFX();
 }
@@ -383,12 +389,12 @@ const shots=p=>p.img?`<div class="shots">${p.img.map(([f,alt])=>`<figure><img sr
 var richOff=null, richLoads={};
 function loadAsset(tag,attrs){return new Promise((ok,no)=>{const e=document.createElement(tag);Object.assign(e,attrs);e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
 function loadRich(id){
-  const v='?v=12';
+  const v='?v=13';
   richLoads.kit=richLoads.kit||Promise.all([loadAsset('link',{rel:'stylesheet',href:BASE+'assets/rich/rich.css'+v}),loadAsset('script',{src:BASE+'assets/rich/kit.js'+v})]);
   return richLoads[id]=richLoads[id]||richLoads.kit.then(()=>loadAsset('script',{src:`${BASE}assets/rich/${id}.js${v}`})).then(()=>window.RICH[id]);
 }
 function stopRich(){if(richOff){try{richOff();}catch(e){}richOff=null;}}
-function openPage(id){
+function openPage(id,at){ // at: the id of a section to open the page at
   const i=P.findIndex(p=>p.id===id); if(i<0)return; stopRich(); pageIdx=i; const p=P[i];
   if(!$('plain').hidden){hidePlain(); fromPlain=true;} // opened from Simple Mode: closing the page goes back there
   const prev=P[(i+P.length-1)%P.length], next=P[(i+1)%P.length], two=P.length<3, noPrev=two&&i===0, noNext=two&&i===P.length-1; // with two projects, only one arrow each
@@ -401,7 +407,7 @@ function openPage(id){
     $('pbody').innerHTML=`<div class="dim">${p.date} · ${p.kind} · ${p.stack}</div><h1>${p.name}</h1>
     <p class="lede">${p.pitch}</p><div id="rich" class="rich"><div class="rload">loading the fun stuff<span class="cur">_</span></div></div>
     <h2 class="rstory">## the full story</h2>${story}${nav}`;
-    loadRich(p.id).then(mount=>{if(pageIdx!==i||!$('rich'))return; const root=$('rich'); root.innerHTML=''; richOff=mount(root,{BASE,p});})
+    loadRich(p.id).then(mount=>{if(pageIdx!==i||!$('rich'))return; const root=$('rich'); root.innerHTML=''; richOff=mount(root,{BASE,p}); if(at&&$(at))$(at).scrollIntoView();})
       .catch(()=>{if(pageIdx===i&&$('rich'))$('rich').innerHTML=shots(p);});
   }else{
     $('pbody').innerHTML=`<div class="dim">${p.date} · ${p.kind} · ${p.stack}</div><h1>${p.name}</h1>
@@ -414,9 +420,9 @@ $('pback').onclick=closePage;
 /* Simple Mode: everything on one plain page. The projects come from P, and the interactive ones add their own simple
    sections (RICH[id].simple, next to the data they share). The resume is copied from the terminal's resume view. */
 let fromPlain=false, plainTop=0, plainReady=null; // plainTop: where you were on the page when a project opened
-$('plist').innerHTML=P.map(p=>`<article id="s-${p.id}"><h3>${p.name}</h3><div class="meta">${p.date} · ${p.kind} · ${p.stack}</div>${p.lead?`<figure class="plead"><div>${p.lead.map(([f,a])=>`<img src="${BASE}assets/${f}" alt="${a}" loading="lazy">`).join('')}</div><figcaption>${p.leadCap}</figcaption></figure>`:p.img?`<img class="pimg" src="${imgSrc(p.img[0][0])}" alt="${p.img[0][1]}" loading="lazy">`:''}<p>${p.pitch}</p><h4>What I built</h4><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul><h4>Hardest part</h4><p>${p.hard}</p><h4>What I learned</h4><p>${p.learned}</p>${p.rich?`<div class="pextra" data-x="${p.id}"></div><p><button data-open="${p.id}">Open the interactive version →</button></p>`:''}</article>`).join('');
+$('plist').innerHTML=P.map(p=>`<article id="s-${p.id}"><h3>${p.name}</h3><div class="meta">${p.date} · ${p.kind} · ${p.stack}</div>${p.lead?`<figure class="plead"><div>${p.lead.map(([f,a])=>`<img src="${BASE}assets/${f}" alt="${a}" loading="lazy">`).join('')}</div><figcaption>${p.leadCap}</figcaption></figure>`:p.img?`<img class="pimg" src="${imgSrc(p.img[0][0])}" alt="${p.img[0][1]}" loading="lazy">`:''}<p>${p.pitch}</p>${p.play?`<p><a class="pplay" href="${p.play.url}" target="_blank" rel="noopener">▶ Play it in your browser</a></p><p class="note">Opens on itch.io. You need a computer with a keyboard and mouse.</p>`:''}<h4>What I built</h4><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul><h4>Hardest part</h4><p>${p.hard}</p><h4>What I learned</h4><p>${p.learned}</p>${p.rich?`<div class="pextra" data-x="${p.id}"></div><p><button data-open="${p.id}">Open the interactive version →</button></p>`:''}</article>`).join('');
 if($('pjump'))$('pjump').innerHTML=P.map(p=>`<a href="#s-${p.id}" data-jump="s-${p.id}">${p.name}</a>`).join('');
-const resumeList=ps=>ps.map(p=>`<div><div class="rrow"><b>${p.name} <span class="dim">(${p.kind}; ${p.stack})</span></b><span class="dim">${p.date}</span></div><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul></div>`).join('');
+const resumeList=ps=>ps.map(p=>`<div><div class="rrow"><b>${p.name} <span class="dim">(${p.kind}; ${p.stack})</span></b><span class="dim">${p.date}</span></div><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}${p.play?`<li>Play it in your browser: <a class="lnk" href="${p.play.url}" target="_blank" rel="noopener">${p.play.url.slice(8)}</a></li>`:''}</ul></div>`).join('');
 if($('presume'))$('presume').innerHTML=[...document.querySelectorAll('#resume .rsec')].map(x=>{
   if(x.querySelector('#rproj')){const old=ALL.filter(p=>p.hide); return old.length?`<article><h3>Earlier projects</h3>${resumeList(old)}</article>`:'';} // the rest have their own sections above
   const c=x.cloneNode(true), h=c.querySelector('h2'), t=h.textContent.replace(/^#+\s*/,''); h.remove(); return `<article><h3>${t[0].toUpperCase()+t.slice(1)}</h3>${c.innerHTML}</article>`;}).join('');
