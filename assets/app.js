@@ -370,6 +370,8 @@ addEventListener('popstate',applyRoute);
 
 /* ---------- project page + skip the fun ---------- */
 let pageIdx=-1;
+// previous / next project tabs that stay at the middle of both sides while the page scrolls
+$('page').querySelector('.pin').insertAdjacentHTML('afterbegin','<nav class="pside" aria-label="Other projects"><button class="tbtn" id="pprev"></button><button class="tbtn" id="pnext"></button></nav>');
 // screenshot gallery: the first image large, the rest beside it
 const shots=p=>p.img?`<div class="shots">${p.img.map(([f,alt])=>`<figure><img src="${BASE}assets/img/${f}" alt="${alt}" loading="lazy"><figcaption>${alt}</figcaption></figure>`).join('')}</div>`:'';
 // Projects with rich:true get an interactive page from assets/rich/<id>.js (loaded on first open).
@@ -377,7 +379,7 @@ const shots=p=>p.img?`<div class="shots">${p.img.map(([f,alt])=>`<figure><img sr
 var richOff=null, richLoads={};
 function loadAsset(tag,attrs){return new Promise((ok,no)=>{const e=document.createElement(tag);Object.assign(e,attrs);e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
 function loadRich(id){
-  const v='?v=9';
+  const v='?v=10';
   richLoads.kit=richLoads.kit||Promise.all([loadAsset('link',{rel:'stylesheet',href:BASE+'assets/rich/rich.css'+v}),loadAsset('script',{src:BASE+'assets/rich/kit.js'+v})]);
   return richLoads[id]=richLoads[id]||richLoads.kit.then(()=>loadAsset('script',{src:`${BASE}assets/rich/${id}.js${v}`})).then(()=>window.RICH[id]);
 }
@@ -388,6 +390,7 @@ function openPage(id){
   $('ppath').textContent=`odin@portfolio: ~/projects/${p.id}`;
   const story=`<div class="secs"><div><h2>## what I built</h2><ul>${p.built.map(b=>`<li>${b}</li>`).join('')}</ul></div><div><h2>## hardest part</h2><p>${p.hard}</p></div><div><h2>## what I learned</h2><p>${p.learned}</p></div></div>`;
   const nav=`<div class="pnav"><button class="tbtn" data-open="${prev.id}">‹ ${prev.id}</button><button class="tbtn" data-open="${next.id}">${next.id} ›</button></div>`;
+  [['pprev','‹','Previous',prev],['pnext','›','Next',next]].forEach(([b,a,w,q])=>{const e=$(b); e.dataset.open=q.id; e.innerHTML=`<b>${a}</b><span>${q.id}</span>`; e.setAttribute('aria-label',`${w} project: ${q.name}`); e.title=`${w}: ${q.name}`;});
   $('pbody').classList.toggle('wide',!!p.rich);
   if(p.rich){
     $('pbody').innerHTML=`<div class="dim">${p.date} · ${p.kind} · ${p.stack}</div><h1>${p.name}</h1>
@@ -397,9 +400,9 @@ function openPage(id){
       .catch(()=>{if(pageIdx===i&&$('rich'))$('rich').innerHTML=shots(p);});
   }else{
     $('pbody').innerHTML=`<div class="dim">${p.date} · ${p.kind} · ${p.stack}</div><h1>${p.name}</h1>
-    ${shots(p)}<p style="margin:0;max-width:62ch">${p.pitch}</p>${story}${nav}`;
+    ${shots(p)}<p class="pitch">${p.pitch}</p>${story}${nav}`;
   }
-  $('page').hidden=false; $('page').querySelector('.pin').scrollTop=0; $('pback').focus(); syncURL();
+  $('page').hidden=false; $('page').querySelector('.pin').scrollTop=0; if(!document.activeElement.closest('.pside'))$('pback').focus(); syncURL();
 }
 function closePage(){stopRich();$('page').hidden=true;pageIdx=-1;syncURL();}
 $('pback').onclick=closePage;

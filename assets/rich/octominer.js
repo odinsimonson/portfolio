@@ -91,17 +91,19 @@ window.RICH['octominer']=(root,{BASE})=>{
 
   <section class="rwin rv" id="split"><div class="rbar"><span>split_model.py</span><span class="dim">a toy model, calibrated so the real cut matches the measured memory</span></div>
     <div class="rbody">
-      <div class="rhead"><h2>Where do you cut the model?</h2><p>Hunyuan3D's shape network is a stack of 21 layers (transformer blocks), and the whole thing doesn't fit in one 8 GB card's memory. So I cut it in two: the first layers run on GPU 0 and the rest on GPU 1. Drag the cut.</p></div>
+      <div class="rhead"><h2>Where do you cut the model?</h2><p>Hunyuan3D's shape network is a stack of 21 layers (transformer blocks), and the whole thing doesn't fit in one 8 GB card's memory. So I cut it in two: the first layers run on GPU 0 and the rest on GPU 1. Drag the cut.</p>
+        <p>Each card's memory goes to two things: its <b>layers</b>, about 225 MiB each, and a <b>fixed cost</b> it pays to run any layers at all (the rest of the network and room to work in).</p></div>
       <div class="split">
         <div class="blocks" aria-hidden="true">${Array.from({length:21},()=>'<i></i>').join('')}</div>
         <div class="ctl"><label>layers on GPU 0 <b id="cutv"></b></label><input type="range" id="cut" min="0" max="21" step="1" value="10" aria-label="Layers on GPU 0"></div>
         <div class="duo">
-          <div class="gpu"><span class="gn">GPU 0</span><div class="hbar" id="h0"><em style="left:100%"></em><i></i><b></b></div></div>
-          <div class="gpu"><span class="gn">GPU 1</span><div class="hbar g1" id="h1"><em style="left:100%"></em><i></i><b></b></div></div>
+          <div class="gpu"><span class="gn">GPU 0</span><div><div class="hbar" id="h0"><em style="left:100%"></em><i></i><u></u><b></b></div><small class="parts" id="p0"></small></div></div>
+          <div class="gpu"><span class="gn">GPU 1</span><div><div class="hbar g1" id="h1"><em style="left:100%"></em><i></i><u></u><b></b></div><small class="parts" id="p1"></small></div></div>
         </div>
         <p class="oom" id="oom"></p>
+        <p class="why" id="cutwhy"></p>
         <div class="seg"><button class="tbtn" id="one">try it on one card</button><button class="tbtn" id="real">jump to my real split (17 / 4)</button></div>
-        <p class="rnote">Measured on a real Maximum run: 5,224 MiB on GPU 0 and 3,120 MiB on GPU 1. A test showed the split model gives exactly the same output as the unsplit one.</p>
+        <p class="rnote">Only the 17 / 4 split was measured, on a real Maximum run: 5,224 MiB on GPU 0 and 3,120 MiB on GPU 1. Every other number here is my estimate, worked out from those two. A test showed the split model gives exactly the same output as the unsplit one.</p>
       </div>
     </div></section>
 
@@ -216,16 +218,22 @@ function split(S,el){
   const rng=el.querySelector('#cut'),blocks=[...el.querySelectorAll('.blocks i')],oom=el.querySelector('#oom');
   const h0=el.querySelector('#h0'),h1=el.querySelector('#h1');
   let one=false;
-  const bar=(h,mib)=>{const over=mib>GB; h.classList.toggle('over',over); h.querySelector('i').style.width=Math.min(100,mib/(GB*1.1)*100)+'%'; h.querySelector('em').style.left=(100/1.1)+'%';
-    h.querySelector('b').textContent=mib?`${K.fmt(mib)} / 8,192 MiB${over?' · OUT OF MEMORY':''}`:'unused'; return over;};
-  // all 21 layers on one card (slider at either end, or the button) also puts the parts that always load on that card
-  const draw=()=>{const k=one?21:+rng.value, solo=k===21||k===0;
+  const p0=el.querySelector('#p0'),p1=el.querySelector('#p1'),why=el.querySelector('#cutwhy'),duo=el.querySelector('.duo'),FULL=B0+B1+21*W;
+  // each bar is drawn in two parts: the striped fixed cost, then n layers on top of it
+  const bar=(h,p,fix,n)=>{const mib=fix+n*W,over=mib>GB,pc=x=>Math.min(100,x/(GB*1.1)*100)+'%'; h.classList.toggle('over',over);
+    h.querySelector('i').style.width=pc(mib); h.querySelector('u').style.width=pc(fix); h.querySelector('em').style.left=pc(GB);
+    h.querySelector('b').textContent=mib?`${K.fmt(mib)} / 8,192 MiB${over?' · OUT OF MEMORY':''}`:'unused';
+    p.textContent=mib?`${K.fmt(fix)} fixed + ${n} layer${n===1?'':'s'} × ${W}`:'no layers, so no fixed cost either'; return over;};
+  // a card with no layers isn't used at all, so its fixed cost moves to the other card along with its last layer
+  const draw=()=>{const k=one?21:+rng.value, end=k===0||k===21;
     el.querySelector('#cutv').textContent=k===21?'all 21 · GPU 1 unused':k===0?'none · all 21 on GPU 1':`${k} · GPU 1 gets ${21-k}`;
     blocks.forEach((b,i)=>b.classList.toggle('g1',i>=k));
-    const full=B0+B1+21*W, g0=k===21?full:k===0?0:B0+k*W, g1=k===0?full:k===21?0:B1+(21-k)*W;
-    const o=bar(h0,g0)|bar(h1,g1);
-    oom.textContent=o?(solo?`💥 Out of memory (an "OOM" error): all 21 layers plus the parts that always load need ${K.fmt(full)} MiB, more than one 8 GB card holds.`:'💥 Out of memory (an "OOM" error): this card can\'t hold that many layers. 8 GB isn\'t enough.'):(k===17?'✓ This is my real split.':'');
-    if(o){h0.parentElement.classList.remove('shake');void h0.offsetWidth;h0.parentElement.classList.add('shake');K.sfx.blip(120,.25,.12,'sawtooth');}};
+    const o=bar(h0,p0,k===0?0:k===21?B0+B1:B0,k)|bar(h1,p1,k===21?0:k===0?B0+B1:B1,21-k);
+    oom.textContent=o?`💥 Out of memory (an "OOM" error): the whole network needs ${K.fmt(FULL)} MiB, more than one 8 GB card holds.`:k===17?'✓ This is my real split.':''; oom.classList.toggle('ok',!o);
+    const [off,on,fix]=k===0?['GPU 0','GPU 1',B0]:['GPU 1','GPU 0',B1];
+    why.innerHTML=end?`<b>Why the big jump from ${k?'20 / 1 to 21 / 0':'1 / 20 to 0 / 21'}?</b> With no layers, ${off} isn't used at all, so its fixed cost moves to ${on} along with its last layer: ${K.fmt(fix)} + ${W} = <b>${K.fmt(fix+W)} MiB</b> in one step. The total is still ${K.fmt(FULL)} MiB.`
+      :`Each step moves one layer, so ${W} MiB leaves one card and lands on the other. The total is always ${K.fmt(FULL)} MiB.`;
+    if(o){duo.classList.remove('shake');void duo.offsetWidth;duo.classList.add('shake');K.sfx.blip(120,.25,.12,'sawtooth');}};
   rng.oninput=()=>{one=false;draw();};
   el.querySelector('#one').onclick=()=>{one=true;rng.value=21;draw();};
   el.querySelector('#real').onclick=()=>{one=false;rng.value=17;draw();};

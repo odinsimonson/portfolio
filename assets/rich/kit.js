@@ -110,24 +110,6 @@ K.sfx={
   stop(){try{this.ctx&&this.ctx.suspend();}catch(e){}}
 };
 
-// a flipbook: preloads frames, then play / pause / scrub with a slider
-K.flip=(S,el,{frames,caption=()=>'',fps=6,label=''})=>{
-  el.innerHTML=`<div class="flip"><div class="fscreen"><img alt=""><div class="fcap"></div><div class="fnum"></div><div class="fload">loading frames…</div></div>
-  <div class="fctl"><button class="tbtn fplay" aria-label="Play">▶ play</button><input class="frange" type="range" min="0" max="${frames.length-1}" value="0" aria-label="${label} frame">
-  <span class="fspd"><button class="tbtn" data-s=".5">½×</button><button class="tbtn on" data-s="1">1×</button><button class="tbtn" data-s="2">2×</button></span></div></div>`;
-  const img=el.querySelector('img'),cap=el.querySelector('.fcap'),num=el.querySelector('.fnum'),rng=el.querySelector('.frange'),btn=el.querySelector('.fplay'),load=el.querySelector('.fload');
-  let i=0,playing=false,acc=0,spd=1,alive=true,loaded=0;
-  const ims=frames.map(src=>{const m=new Image();m.onload=m.onerror=()=>{loaded++;load.textContent=`loading frames… ${loaded}/${frames.length}`;if(loaded>=frames.length)load.hidden=true;};m.src=src;return m;});
-  const show=k=>{i=(k+frames.length)%frames.length;img.src=frames[i];rng.value=i;cap.textContent=caption(i);num.textContent=`${String(i+1).padStart(2,'0')}/${frames.length}`;};
-  const setPlay=v=>{playing=v;btn.textContent=v?'❚❚ pause':'▶ play';btn.setAttribute('aria-label',v?'Pause':'Play');};
-  btn.onclick=()=>{if(!playing&&i>=frames.length-1)show(0);setPlay(!playing);};
-  rng.oninput=()=>{setPlay(false);show(+rng.value);};
-  el.querySelectorAll('.fspd .tbtn').forEach(b=>b.onclick=()=>{spd=+b.dataset.s;el.querySelectorAll('.fspd .tbtn').forEach(x=>x.classList.toggle('on',x===b));});
-  S.loop(el,dt=>{if(!alive||!playing||loaded<Math.min(frames.length,4))return;acc+=dt*fps*spd;while(acc>=1){acc--;if(i>=frames.length-1){setPlay(false);break;}show(i+1);}});
-  show(0);
-  return{play(){setPlay(true);},destroy(){alive=false;ims.forEach(m=>m.src='');}};
-};
-
 // a video scrubber for game recordings: play / pause, step one frame at a time, jump between beats,
 // slow motion, and a caption under the picture that follows the beat (the game's own subtitles are burned in,
 // so ours sit below the frame rather than on it)
