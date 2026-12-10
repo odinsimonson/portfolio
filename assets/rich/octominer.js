@@ -16,7 +16,7 @@ const QUIZ=[
     why:"Rejected. A better training score didn't give better 3D models, and when I fed it a wrong or blank back picture on purpose, the results barely changed: it wasn't really using the extra view."},
   {n:'More training (Nov 18)',what:'800 more training steps (about 2.5 hours) on top of the add-on I was already using.',ev:[['how much the shape error improved','0.0797%','good'],['the bar I set before running it','0.1%','badv']],keep:false,
     why:"Rejected. It did improve, but by less than the 0.1% bar I'd set in advance, so the earlier version stayed."},
-  {n:'Texture-painting tweak',what:'Retrained the last layer of the texture network (11,524 numbers) on free-to-use 3D props.',ev:[['its training test','0.447% better','good'],['colour error on brand-new textures','0.305% worse','badv']],keep:false,
+  {n:'Texture-painting tweak',what:'Retrained the last layer of the texture network (11,524 numbers) on free-to-use 3D props.',ev:[['its training test','0.447% better','good'],['color error on brand-new textures','0.305% worse','badv']],keep:false,
     why:"Rejected. It passed its training test and failed the test that matters: painting new textures. The original version stayed."},
   {n:'Final add-on (training step 2,500)',what:'1,892,352 adjustable numbers on top of the frozen Hunyuan3D 2.1 model, trained on 53 objects.',ev:[['shape error on test meshes it never trained on','0.178% lower','good'],['checks on real generated 3D models','passed','good']],keep:true,
     why:"Kept, and it's the one Octominer uses. A small gain, but it passed every check, including on real generated 3D models."}
@@ -33,10 +33,10 @@ const TL=[
   ['Nov 18','Two candidates fail review','Both looked good on training scores. Both were rejected.'],
   ['Nov 19','Dagger study and quality gates','Better results from reference artwork; a step backwards rejected.'],
   ['Nov 20','Second memory fix + a 293-link chain','A crash from copying textures fixed; a chain model rebuilt link by link.',1],
-  ['Nov 24','Realistic material exports','Colour, roughness, metal and surface-detail maps you can download.'],
-  ['Nov 26','4K colour and 2K surface-detail exports','Matched comparisons and a careful shape experiment.'],
+  ['Nov 24','Realistic material exports','Color, roughness, metal and surface-detail maps you can download.'],
+  ['Nov 26','4K color and 2K surface-detail exports','Matched comparisons and a careful shape experiment.'],
   ['Nov 28','Storage recovered and verified','Disk checks and file fingerprints repeated after a link failure.'],
-  ['Nov 29','First full Maximum blade','18.7 minutes, 200,000 triangles, 4K colour.',1],
+  ['Nov 29','First full Maximum blade','18.7 minutes, 200,000 triangles, 4K color.',1],
   ['Dec 2','Cleaner input, better outline','Outline match up from 72.6% to 82.5% on one test.']
 ];
 // results sets.
@@ -214,7 +214,7 @@ function rig(S,el){
     {t:3,step:1,gpu:[5224,3120,0,0,0],cpu:35,ram:25,m:'2 · Shape: the 3D network is too big for one card, so it runs split across GPU 0 and GPU 1. Their fans spin up. Measured peaks: 5,224 and 3,120 MiB.'},
     {t:8.4,step:2,gpu:[4142,1760,2189,0,0],cpu:40,ram:30,m:'3 · Paint: the textures come from a separate network, spread over three cards (4,142 / 1,760 / 2,189 MiB).'},
     {t:13.8,step:3,gpu:[0,0,0,0,0],cpu:100,ram:47,m:'4 · Finish: the GPUs go quiet and the little 2-core CPU does the rest: sharpening the texture, filling gaps and baking in surface detail, inside the 10 GB limit (up to about 4.8 GB measured).'},
-    {t:18.6,step:4,gpu:[0,0,0,0,0],cpu:10,ram:8,m:'5 · Done: a 3D model file (GLB) with 200,000 triangles, a 4K colour texture and a 2K surface-detail map. GPUs 3 and 4 sat this one out: not every stage needs every card.'}];
+    {t:18.6,step:4,gpu:[0,0,0,0,0],cpu:10,ram:8,m:'5 · Done: a 3D model file (GLB) with 200,000 triangles, a 4K color texture and a 2K surface-detail map. GPUs 3 and 4 sat this one out: not every stage needs every card.'}];
   const END=22;
   let t0=0,running=false,ph=-1,booting=0,fanS=null,soundOn=true;
   const fanSound=()=>{if(!soundOn)return null; if(!fanS)fanS=K.sfx.fan(); return fanS;};

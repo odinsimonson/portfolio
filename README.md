@@ -8,7 +8,9 @@ Live at **https://odinsimonson.com**
 Plain HTML, CSS and JavaScript, with no frameworks and no build step needed to view it.
 
 - `index.html`: the page
-- `assets/app.js`: the terminal, the sandbox simulation (sand, water, lava, rock, steam), crates, themes and page links
+- `assets/app.js`: the terminal, the sandbox simulation (sand, water, lava, rock, steam, plants), crates, themes, project data, Simple Mode and page links
+- `assets/rich/`: the interactive project pages (`kit.js` holds the shared parts, then one script per project), loaded when a project opens
+- `assets/bvb/`, `assets/octo/`, `assets/img/`: models, videos and pictures for the project pages
 - `assets/style.css`: all styling; colors come from the active theme
 - `projects/<name>/`, `resume/`, `sandbox/`, `simple/`: copies of `index.html` so each link opens straight to that view
 - `404.html`: shown for unknown addresses

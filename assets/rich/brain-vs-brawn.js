@@ -120,8 +120,8 @@ const CINE=[
     [0,"100% is already on: loose stones hang in the air around Mob."],
     [1.02,"Press 1. A cone on the floor shows what he's about to grab."],
     [1.4,"Escanor is launched straight up."],
-    [1.75,"Six stone pillars burst out of the ground in a ring about 80 units across."],
-    [2.3,"He's knocked from pillar to pillar 18 times, faster and faster."],
+    [1.75,"Six stone pillars, veined with violet light, burst out of the ground in a ring about 80 units across."],
+    [2.3,"He's knocked from pillar to pillar 18 times, faster and faster. Every hit leaves a streak of light."],
     [5,"The ring has been closing in on him the whole time."],
     [6.97,"The pillars slam together on him…"],
     [7.29,"…and explode: 14 damage, on top of 1.4 for every pillar he hit."],
@@ -129,58 +129,64 @@ const CINE=[
     [8.2,"Back behind Mob, with Escanor in a heap ahead of him."]]},
   {vid:'mob-spikes',who:'m',k:'2',name:'Spikes',note:"A line of rock spikes you steer along the ground, and a second press that drops him onto one.",beats:[
     [0,"100% is on, and Escanor is straight ahead."],
-    [1.03,"Press 2. Mob's palm hits the floor."],
-    [1.43,"A glowing crack races out first, so there's a moment to get off the line. The player steers it with the mouse."],
-    [1.87,"A spike comes up under Escanor. There can be five, each bigger than the last, from 6 damage up to 18."],
-    [2.05,"It launches him high. While he's up there, pressing 2 again starts the follow-up."],
-    [2.4,"Escanor is yanked back over the spike, and Mob blinks up beside him for an axe kick."],
-    [2.82,"Impaled and pinned for 1.8 seconds. He takes the spike's damage again, plus 10."],
-    [4.57,"He slides down off it and gets back up."]]},
+    [1,"Press 2. Mob's palm hits the floor."],
+    [1.4,"A glowing crack races out first, so there's a moment to get off the line. The player steers it with the mouse."],
+    [1.8,"A spike comes up under Escanor. There can be five, each bigger than the last, from 6 damage up to 18."],
+    [1.97,"It launches him high. While he's up there, pressing 2 again starts the follow-up."],
+    [2.3,"Escanor is yanked back over the spike, and Mob blinks up beside him for an axe kick."],
+    [2.72,"Impaled and pinned for 1.8 seconds. He takes the spike's damage again, plus 10."],
+    [4.47,"He slides down off it and gets back up."]]},
   {vid:'mob-tempest',who:'m',k:'3',name:'Tempest',note:"Pull him in, kick him up, catch him in the air, then leave him in a tornado.",beats:[
     [0,"100% is on, and Escanor is straight ahead."],
-    [1.05,"Press 3. A four-pointed star spins onto the spot where Escanor stands. That's his warning."],
-    [1.62,"A pull wave catches him and drags him over to Mob."],
-    [2.42,"Mob spins into a kick that sends him straight up."],
-    [2.93,"Now the player has control: 2 seconds of free flight to reach him."],
-    [3.42,"Reached him. Mob slams him down into the floor."],
-    [4.35,"A huge grey tornado comes up out of the crater."],
-    [6.25,"Escanor is stuck in it for 5 seconds, taking 1.2 damage every quarter second."],
-    [7.6,"The ??? over his head means ???% will hit him wherever he goes. Mob is free the whole time, which is long enough to charge it."],
-    [9.07,"It bursts and flings him out."],
-    [10.1,"He comes down on the far side of the courtyard."]]},
+    [1,"Press 3. A spinning star of light lands on the spot where Escanor stands. That's his warning."],
+    [1.3,"A pull wave catches him and drags him over to Mob."],
+    [1.57,"Mob kicks him. Impact frames…"],
+    [1.8,"…and the kick wraps Escanor in a ball of spinning light…"],
+    [2.5,"…that sends him spiraling straight up."],
+    [2.75,"Now the player has control: 2 seconds of free flight to reach him."],
+    [3.15,"Reached him. Mob slams him down into the floor, with impact frames as he lands."],
+    [3.7,"A huge grey tornado comes up out of the crater, wrapped in ribbons of light."],
+    [5.95,"Escanor is stuck in it for 5 seconds, taking 1.2 damage every quarter second."],
+    [7.22,"The ??? over his head means ???% will hit him wherever he goes. Mob is free the whole time, which is long enough to charge it."],
+    [8.7,"It bursts and flings him out."],
+    [10.5,"He comes crashing down well away from Mob."]]},
   {vid:'mob-qqq',who:'m',k:'4',name:'100% → ???%',note:"Mob's whole ultimate: 100% switching on, then ???%, the finisher that ends it.",beats:[
     [0,"Before the ultimate, from behind Mob."],
-    [1.68,"Mob goes 100%: the colour drains out of the world and loose stones lift off the floor."],
-    [2.95,"It goes off, and the shockwave throws Escanor back."],
-    [3.62,"Control returns. In 100%, all of his keys change, and 4 becomes ???%."],
+    [1.6,"Mob starts going 100%. Close on his face while a counter climbs from 97%…"],
+    [2.35,"…while a column of light comes down on him, with Escanor looking on."],
+    [3.18,"The 100% card…"],
+    [3.4,"…and it goes off. A dome of light throws Escanor back."],
+    [4,"Control returns, with the floor cracked open around him. In 100%, all of his keys change, and 4 becomes ???%."],
     [5.75,"The recording cuts to the side and puts Escanor back in reach, since the shockwave threw him clear."],
     [6.6,"???%: three seconds of charging, rooted and easy to punish, while the world drains to black and white."],
-    [9.57,"It lands, and the film starts."],
-    [10.5,"He walks at Escanor out of the dark, a step closer every blink."],
-    [12.62,"His white eyes fill the frame."],
-    [13.35,"Escanor swings. Mob is gone."],
-    [14,"Escanor's face, close. \"Forget it.\" comes from nowhere."],
-    [16.2,"A bell, a white flash, and Escanor goes pale."],
-    [17.6,"\"Enough of this.\" The camera drifts left, and there's Mob, right behind him."],
-    [19.7,"The ???% card, glitching black and white."],
-    [20.75,"Escanor turns to face him."],
-    [21.9,"Mob alone in the frame for his speech. The subtitles are the game's own."],
-    [33.35,"Escanor is bound…"],
-    [34,"…and shot up past everything in the map."],
-    [36.25,"The city rises after him and piles up into a ball of stone."],
-    [38.5,"Control returns to Mob: aim at the floor and click."],
-    [39.22,"The ball comes down on that spot, filmed from above and then from underneath."],
-    [42,"It bursts with Escanor inside: 100 damage."],
-    [44.1,"The colour comes back. Mob collapses, spent, because ???% ends his 100%."]]},
+    [9.15,"It lands, and the film starts."],
+    [10.2,"He walks at Escanor out of the dark, a step closer every blink."],
+    [12.24,"His white eyes fill the frame."],
+    [12.97,"Escanor swings. Mob is gone."],
+    [13.62,"Escanor's face, close. \"Forget it.\" comes from nowhere."],
+    [15.82,"A bell, a white flash, and Escanor goes pale."],
+    [17.22,"\"Enough of this.\" The camera drifts left, and there's Mob, right behind him."],
+    [19.32,"The ???% card, glitching black and white."],
+    [20.37,"Escanor turns to face him."],
+    [21.52,"Mob alone in the frame for his speech. The subtitles are the game's own."],
+    [32.97,"Escanor is bound…"],
+    [33.65,"…and shot up past everything in the map."],
+    [35.87,"The city rises after him and piles up into a ball of stone."],
+    [38.05,"Control returns to Mob: aim at the floor and click."],
+    [39.2,"The ball comes down on that spot, filmed from above and then from underneath."],
+    [41.87,"It bursts with Escanor inside: 100 damage."],
+    [44.1,"The color comes back. Mob collapses, spent, because ???% ends his 100%."]]},
   {vid:'mob-mindlock',who:'m',k:'R',name:'Mind Lock',note:"A counter: catch Escanor in the middle of a move and the move never happens.",beats:[
     [0,"100% is on. This one is filmed from the side, with Mob on the left."],
-    [1.05,"Press R. Mob raises a hand and a violet ring marks Escanor. That's a 0.45 second warning."],
-    [1.25,"Escanor is already starting a swing."],
-    [1.45,"Caught in the middle of it. He's frozen solid inside a glass dome."],
-    [1.65,"Seven frozen copies of him slide out behind him, one by one."],
-    [2.4,"He's held for 2 seconds. Landing it gives Mob 20% of his ultimate bar. If it gets blocked or he's hit first, it costs him 30%."],
-    [3.32,"The copies fold back into him…"],
-    [3.45,"…and he finishes the swing, for nothing."]]},
+    [1.05,"Press R. Mob raises a hand, and a violet clock face spreads under Escanor. That's a 0.45 second warning."],
+    [1.28,"Escanor is already starting a swing."],
+    [1.47,"Caught in the middle of it. Impact frames…"],
+    [1.6,"…and he's frozen solid inside a violet crystal."],
+    [1.8,"Frozen copies of him slide out behind him, one by one."],
+    [2.43,"He's held for 2 seconds. Landing it gives Mob 20% of his ultimate bar. If it gets blocked or he's hit first, it costs him 30%."],
+    [3.35,"The copies fold back into him…"],
+    [3.5,"…the crystal shatters…"],
+    [3.9,"…and he finishes the swing, for nothing."]]},
   {vid:'escanor-superslash',who:'e',k:'1',name:'Super Slash',note:"A tiny hand gesture that cuts the whole world in two at chest height.",beats:[
     [0,"The One is already on, so he's alight. Mob is in front of him."],
     [1.03,"Press 1. A hair-thin line of light grows out from him, level, across the whole world."],
@@ -205,17 +211,18 @@ const CINE=[
     [1.03,"Press 3. A gold ring on the floor shows where it's going to land, and only Escanor's player can see it."],
     [1.35,"He rises 40 units with one arm up, while a Cruel Sun forms far above him."],
     [2.45,"At the top he points at the spot. Fire whirls around him and the world goes dark."],
-    [3.55,"The aim locks. The ring turns red, and now both players can see it."],
-    [4.75,"The sun comes down on it. It's 32 units across."],
-    [4.87,"Impact frames, with Mob in the lion's mouth."],
-    [5.05,"40 damage to anyone within 22 units."],
+    [3.5,"The aim locks. The camera finds him high in the dark, beside the Cruel Sun."],
+    [4.4,"Down on the floor, the ring has turned red. Now both players can see it."],
+    [4.7,"The sun comes down on it. It's 32 units across."],
+    [4.92,"Impact frames, with Mob in the lion's mouth."],
+    [5.08,"40 damage to anyone within 22 units."],
     [5.4,"Mob goes up with the rubble, and Escanor drops back down on the left."],
     [5.9,"Back behind him, with the crater still burning."]]},
   {vid:'escanor-prominence',who:'e',k:'4',name:'The One → Final Prominence',note:"Escanor's whole ultimate: The One switching on, then the finisher, an 11 second film that plays on both players' screens.",beats:[
     [0,"Before the ultimate, from behind Escanor."],
     [1.65,"The One: a column of light, one arm up, and the sun swings overhead and swells."],
     [2.15,"He ignites. The card: 天上天下唯我独尊 / THE ONE."],
-    [3.07,"Impact frames with his lion sigil, and the shockwave throws Mob back."],
+    [3.08,"Impact frames with his lion sigil, and the shockwave throws Mob back."],
     [3.57,"The sigil is burned into the floor, and Rhitta, his axe, is with him."],
     [4.35,"Control returns. He's The One for 28 seconds."],
     [6.1,"Final Prominence: 2.6 seconds of charging, rooted to the spot. Mob's specials could still stop it."],
@@ -232,16 +239,21 @@ const CINE=[
     [18.45,"A glowing glass crater where the courtyard was, with Escanor on its rim."],
     [20.45,"Control returns, at night. The One is over, and his fire burns out."]]},
   {vid:'escanor-ultimate',who:'e',k:'R',name:'The One: Ultimate',note:"He trades half of his own health for more time as The One.",beats:[
-    [0,"The One is on. This one is filmed from the front, coming slowly round him."],
-    [1.2,"Press R. He burns half of the health he has left."],
-    [1.5,"Rhitta swings up, and a ring of fire goes out from him."],
-    [2,"It refills 50% of the bar. He can do it again, but each one gives half as much as the last."],
-    [2.9,"For the rest of The One he hits 15% harder, with molten cracks across his skin."],
-    [4.2,"It can never kill him. It can leave him one hit from dying with a full bar."]]}
+    [0,"The One is on, seen from behind."],
+    [0.15,"The camera cuts round to watch him from the front."],
+    [1.2,"Press R. He burns half of the health he has left, and flickers pale."],
+    [1.6,"A pillar of fire, and a ring of it races out across the arena."],
+    [2.2,"It refills 50% of the bar, and for the rest of The One he hits 15% harder."],
+    [4,"He does it again. Each one gives half as much as the last."],
+    [4.28,"Impact frames this time, with his lion sigil behind him."],
+    [4.45,"Another pillar of fire lifts the stones around him."],
+    [5.6,"It can never kill him. It can leave him one hit from dying with a full bar."]]}
 ];
 // screenshots, full size in assets/bvb/shots/ and small copies for the grids in shots/t/
-const GALLERY=[['01-final-prominence',"Final Prominence: Escanor brings the sun down on Mob's barrier"],['02-psychic-grasp','Grasp: the star closes on Escanor'],['03-kneel',"Kneel: Escanor's stomp cracks the floor open with sunlight"],['04-upside-down-mob','Mob, upside down in front of Escanor as the floor splits'],
-  ['05-mind-lock','Mind Lock: Escanor frozen mid-swing, with his copies behind him'],['06-eclipse','Eclipse: Escanor stops right in front of the sun'],['07-mob-loses-control','Mob loses control'],['08-power-bomb','Power bomb: Escanor with Mob held overhead'],
+const GALLERY=[['01-final-prominence',"Final Prominence: Escanor brings the sun down on Mob's barrier"],['13-mob-100-rising','100%: a column of light comes down on Mob while Escanor looks on'],['15-the-one-ultimate',"The One: Ultimate: molten cracks across Escanor's skin"],['02-psychic-grasp','Grasp: the star closes on Escanor'],
+  ['17-dismantle','Dismantle: Escanor knocked between the glowing pillars'],['16-coronation','Cruel Sun: Coronation: Escanor high in the sky beside the second sun'],['05-mind-lock','Mind Lock: the crystal shatters around Escanor on its clock face'],['06-eclipse','Eclipse: Escanor stops right in front of the sun'],
+  ['20-tempest','Tempest: the tornado, wrapped in ribbons of light'],['19-super-slash','Super Slash: the cut runs across the whole arena, and Mob takes the hit'],['18-dismantle-burst','Dismantle: the pillars explode around Escanor'],['03-kneel',"Kneel: Escanor's stomp cracks the floor open with sunlight"],
+  ['14-mob-100-burst','100%: the dome of light that goes off as it switches on'],['04-upside-down-mob','Mob, upside down in front of Escanor as the floor splits'],['07-mob-loses-control','Mob loses control'],['08-power-bomb','Power bomb: Escanor with Mob held overhead'],
   ['09-the-one','The One: Escanor alight, holding Rhitta, his axe'],['10-gameplay-impact-frame','Gameplay: an impact frame as a hit lands'],['11-title-screen','The title screen'],['12-character-select',"Choosing a fighter. Art by Ripley O'Neil"]];
 const ART="Character select art by Ripley O'Neil.";
 
@@ -302,7 +314,7 @@ window.RICH['brain-vs-brawn']=(root,{BASE,p})=>{
           <div class="bvb-anim">
             <button class="tbtn" id="mvpause">❚❚ pause</button>
             <div class="ctl"><label>slow it down <b id="spdv">1.0×</b></label><input type="range" id="spd" min="0.1" max="1.5" step="0.05" value="1" aria-label="Playback speed, on top of the game's own speed"></div>
-            <div class="ctl"><label>frame <b id="scrv">0%</b></label><input type="range" id="scr" min="0" max="1" step="0.001" value="0" aria-label="Scrub the animation"></div>
+            <div class="ctl"><label>frame <b id="scrv">0%</b></label><input type="range" id="frm" min="0" max="1" step="0.001" value="0" aria-label="Scrub the animation"></div>
           </div>
           <p class="bvb-credit"></p>
         </div>
@@ -346,7 +358,7 @@ window.RICH['brain-vs-brawn']=(root,{BASE,p})=>{
   <section class="rv"><div class="stats">
     <div class="stat"><b data-n="90">0</b><span>animation clips I made</span></div>
     <div class="stat"><b data-n="18">0</b><span>special moves</span></div>
-    <div class="stat"><b data-n="170">0</b><span>courtyard chunks in Mob's City Ball</span></div>
+    <div class="stat"><b data-n="170">0</b><span>chunks of courtyard in ???%'s ball of stone</span></div>
     <div class="stat"><b data-n="${CINE.length}">0</b><span>big moves to step through</span></div></div></section>
 
   <section class="rwin rv"><div class="rbar"><span>screenshots/</span><span class="dim">click to enlarge · arrow keys to browse</span></div>
@@ -389,7 +401,7 @@ function playGame(S,el,A,play){
   };
   const start=()=>{
     const f=document.createElement('iframe');
-    f.title='Brain vs Brawn, the game'; f.allow='autoplay; fullscreen; gamepad'; f.allowFullscreen=true;
+    f.title='Brain vs Brawn, the game'; f.allow='autoplay; fullscreen; gamepad'; f.allowFullscreen=true; // the old attribute too, for older Safari (Chrome notes in the console that allow wins)
     f.src=`https://itch.io/embed-upload/${play.embed}?color=08060c`;
     box.replaceChildren(f); box.classList.add('on'); stop.hidden=false; f.focus();
     note.textContent="If it doesn't load here, open it on itch.io instead.";
@@ -461,7 +473,7 @@ function fighterSelect(S,el,A){
   const box=el.querySelector('#mvb'),msg=box.querySelector('.mvmsg'),tag=box.querySelector('.mvtag'),pill=box.querySelector('.bvb-space');
   const recentEl=box.querySelector('.bvb-recent'),liveEl=box.querySelector('.bvb-live');
   const list=el.querySelector('.bvb-list'),card=el.querySelector('.bvb-card'),blurb=el.querySelector('.bvb-blurb'),legend=el.querySelector('.bvb-keys'),credit=el.querySelector('.bvb-credit');
-  const spd=el.querySelector('#spd'),scr=el.querySelector('#scr'),pauseB=el.querySelector('#mvpause');
+  const spd=el.querySelector('#spd'),scr=el.querySelector('#frm'),pauseB=el.querySelector('#mvpause');
   let mv=null,rig=null,cur='mob',paused=false,user=1,act=null,base=null,live=false,spaceLatch=false,pending=null,recent=[],clock=0;
   let m1Next=0,chainEnd=-9,lastMove=null,lastEnd=-9; // the m1 chain's memory, and the window for follow-ups
   const keys=new Set();
@@ -559,10 +571,14 @@ function fighterSelect(S,el,A){
     if(act&&act.move.id==='m1'){if(!act.stopped){act.go=true; return;} if(act.i<act.seq.length-1){act.i++; startStep();} return;}
     if(act)return; // a move owns the body until it's finished
     run(m,m.seq,'key',now()-chainEnd<=.75&&m1Next<m.seq.length?m1Next:0);};
+  const altPlaying=()=>!!act&&act.seq.some(s=>s.alt);
+  // Space pressed while a move on repeat is early in the step that has a Space version: switch to it now, not next time round
+  const swapToAlt=()=>{if(!act||act.mode!=='demo'||act.phase!=='step'||!rig)return; const s=act.seq[act.i];
+    if(s.alt&&act.clip===s.a&&rig.frac()<.5)startStep();};
   const press=k=>{
+    if(k===' '&&act&&(act.mode==='key'||altPlaying())){swapToAlt(); return;} // Space is the modifier while a move plays
     if(act&&act.mode==='demo'){act=null; base=null;} // your keys take over from the move on repeat
     if(k==='j'){m1(); return;}
-    if(k===' '&&act)return; // Space is the modifier while a move plays
     const fol=FOLLOW[cur][k];
     if(fol){const [from,to]=fol, m=moveById(to);
       if(act&&act.move.id===from){act.next=m; return;}
@@ -573,6 +589,14 @@ function fighterSelect(S,el,A){
   S.on(box,'keydown',e=>{if(!live||e.ctrlKey||e.metaKey||e.altKey)return; const k=e.key.toLowerCase(); if(!LIVEKEYS.has(k))return;
     e.preventDefault(); if(e.repeat)return; keys.add(k); showKey(k); if(rig)press(k); paint();});
   S.on(box,'keyup',e=>{keys.delete(e.key.toLowerCase()); paint();});
+  // the Space version works without clicking into the viewer: while a move that has one is playing and the viewer is
+  // on screen, holding Space anywhere on the page (outside a text box) holds it, instead of scrolling the page
+  const typing=t=>!!t&&(t.isContentEditable||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||(t.tagName==='INPUT'&&!/^(range|button)$/.test(t.type)));
+  const onScreen=()=>{const r=box.getBoundingClientRect(); return r.bottom>40&&r.top<innerHeight-40;};
+  S.on(window,'keydown',e=>{if(e.key!==' '||live||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||typing(e.target)||!altPlaying()||!onScreen())return;
+    e.preventDefault(); if(e.repeat)return; keys.add(' '); showKey(' '); swapToAlt(); paint();});
+  // preventing the keyup too stops a focused button (the move you just clicked) from being pressed again by Space
+  S.on(window,'keyup',e=>{if(e.key!==' '||live||!keys.has(' '))return; e.preventDefault(); keys.delete(' '); paint();});
   // a click on the model (not a drag) is an m1, once you're already in
   let pd=null;
   S.on(box,'pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:performance.now(),live};},true);

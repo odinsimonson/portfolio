@@ -175,6 +175,9 @@ github  <a class="lnk" href="https://github.com/odinsimonson" target="_blank" re
 const hist=[];let hi=0;
 function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;
   for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
+// the command line takes focus back after a command, except on touch screens (it would pop up the keyboard) and when
+// the command opened a project page or Simple Mode on top of it: focus stays there, so Tab and the arrow keys work
+const termFocus=()=>!matchMedia('(pointer:coarse)').matches&&$('page').hidden&&$('plain').hidden;
 async function exec(line){
   if(busy)return;
   print(`<span class="dim">odin@portfolio:~$</span> <span class="hi">${esc(line)}</span>`);
@@ -186,14 +189,14 @@ async function exec(line){
     return print(`${esc(c)}: command not found.`+(best&&best[1]<=2?` did you mean ${L(best[0])}?`:` type ${L('help')}`),'err');}
   busy=true;promptEl.hidden=true;
   try{await fn(a,raw.slice(c.length).trim());}finally{busy=false;promptEl.hidden=false;}
-  if(!matchMedia('(pointer:coarse)').matches)cmd.focus({preventScroll:true});
+  if(termFocus())cmd.focus({preventScroll:true});
   scr.scrollTop=scr.scrollHeight;
 }
 cmd.addEventListener('keydown',e=>{
   if(e.key==='Enter'){const v=cmd.value;cmd.value='';exec(v);}
   else if(e.key==='ArrowUp'){if(hi>0)cmd.value=hist[--hi];e.preventDefault();}
   else if(e.key==='ArrowDown'){hi=Math.min(hist.length,hi+1);cmd.value=hist[hi]||'';e.preventDefault();}
-  else if(e.key==='Tab'){e.preventDefault();const parts=cmd.value.split(' ');const last=parts.pop().toLowerCase();
+  else if(e.key==='Tab'&&!e.shiftKey&&cmd.value.trim()){e.preventDefault();const parts=cmd.value.split(' ');const last=parts.pop().toLowerCase();
     const first=(parts[0]||'').toLowerCase();
     const pool=!parts.length?Object.keys(C):first==='theme'?Object.keys(THEMES):first==='brush'||first==='rain'?Object.keys(MAT):first==='gravity'?['on','off','flip']:first==='run'?['sandbox',...P.map(p=>p.id)]:first==='play'?P.filter(p=>p.play).map(p=>p.id):P.map(p=>p.id);
     const m=pool.filter(x=>x.startsWith(last));
@@ -389,7 +392,7 @@ const shots=p=>p.img?`<div class="shots">${p.img.map(([f,alt])=>`<figure><img sr
 var richOff=null, richLoads={};
 function loadAsset(tag,attrs){return new Promise((ok,no)=>{const e=document.createElement(tag);Object.assign(e,attrs);e.onload=ok;e.onerror=no;document.head.appendChild(e);});}
 function loadRich(id){
-  const v='?v=13';
+  const v='?v=14';
   richLoads.kit=richLoads.kit||Promise.all([loadAsset('link',{rel:'stylesheet',href:BASE+'assets/rich/rich.css'+v}),loadAsset('script',{src:BASE+'assets/rich/kit.js'+v})]);
   return richLoads[id]=richLoads[id]||richLoads.kit.then(()=>loadAsset('script',{src:`${BASE}assets/rich/${id}.js${v}`})).then(()=>window.RICH[id]);
 }
@@ -415,7 +418,11 @@ function openPage(id,at){ // at: the id of a section to open the page at
   }
   $('page').hidden=false; $('page').querySelector('.pin').scrollTop=0; if(!document.activeElement.closest('.pside'))$('pback').focus(); syncURL();
 }
-function closePage(){stopRich();$('page').hidden=true;pageIdx=-1;if(fromPlain){showPlain(plainTop);$('fun').focus({preventScroll:true});}syncURL();}
+// Tab only reaches what's on screen: the terminal sits behind a project page or Simple Mode, and the sandbox's
+// panel (with its close button) is folded away until the sandbox or resume opens
+function syncInert(){const over=!$('page').hidden||!$('plain').hidden; document.querySelector('.shell').inert=over; $('left').inert=over||!view();}
+{const mo=new MutationObserver(syncInert); mo.observe($('page'),{attributeFilter:['hidden']}); mo.observe($('plain'),{attributeFilter:['hidden']}); mo.observe(document.body,{attributeFilter:['class']});}
+function closePage(){stopRich();$('page').hidden=true;pageIdx=-1;if(fromPlain){showPlain(plainTop);$('fun').focus({preventScroll:true});}else backToTerm();syncURL();}
 $('pback').onclick=closePage;
 /* Simple Mode: everything on one plain page. The projects come from P, and the interactive ones add their own simple
    sections (RICH[id].simple, next to the data they share). The resume is copied from the terminal's resume view. */
@@ -432,7 +439,9 @@ function showPlain(top=0){
   plainEl.scrollTop=top; if(top)plainReady.then(()=>{if(!$('plain').hidden)plainEl.scrollTop=top;});
 }
 function hidePlain(){plainTop=plainEl.scrollTop; plainEl.querySelectorAll('video').forEach(v=>v.pause()); $('plain').hidden=true;}
-function closePlain(){hidePlain();plainTop=0;syncURL();}
+function closePlain(){hidePlain();plainTop=0;backToTerm();syncURL();}
+// back on the terminal, focus returns to the command line (the terminal stops being inert first, or focus can't land)
+function backToTerm(){syncInert(); if(termFocus())cmd.focus({preventScroll:true});}
 $('skip').onclick=()=>{showPlain();$('fun').focus();syncURL();};
 $('fun').onclick=closePlain;
 $('plain').addEventListener('click',e=>{const a=e.target.closest('[data-jump]'); if(!a)return; e.preventDefault();
@@ -454,8 +463,11 @@ addEventListener('keydown',e=>{
 
 /* ---------- left panel: sandbox / resume ---------- */
 const world=$('world'), cv=$('sand'), ctx=cv.getContext('2d');
-const CELL=4; let W=0,H=0,grid,col,mask,moved,VX,VY,life,img,grav=1,rainUntil=0,rainType=1,worldReady=false;
+const CELL=4; let dropH=0; /* the world's height in cells when the crates last dropped */ let W=0,H=0,grid,col,mask,moved,VX,VY,life,img,grav=1,rainUntil=0,rainType=1,worldReady=false;
 const gcv=$('glow'), gctx=gcv.getContext('2d'); let gimg, frame=0, wave=null;
+// touch screens: you tap rather than click, and there's no right-click to erase with
+const TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
+if(TOUCH)world.querySelector('.whint').textContent='tap a crate to see the project · drag & throw them · hold to pour';
 const view=()=>document.body.classList.contains('open')?document.body.dataset.view:null;
 let hideT;
 const settle=()=>setTimeout(()=>{if(stick)scr.scrollTop=scr.scrollHeight;},760); // after the fold animation
@@ -483,14 +495,20 @@ function initWorld(restamp){
   grid=new Uint8Array(W*H); col=new Uint8Array(W*H); mask=new Uint8Array(W*H); moved=new Uint8Array(W*H);
   VX=new Float32Array(W*H); VY=new Float32Array(W*H); life=new Uint8Array(W*H);
   img=ctx.createImageData(W,H); gcv.width=W; gcv.height=H; gimg=gctx.createImageData(W,H); stamp();
-  if(!worldReady||restamp)dropCrates(); worldReady=true;
+  // on a phone the panel unfolds downward, and the first measure can come mid-unfold, when it's only a sliver tall:
+  // the crates then fell to that floor and ended up under the name. Drop them again once it has grown a lot.
+  if(!worldReady||restamp||H>dropH*1.5)dropCrates(); worldReady=true;
 }
 // grid indices covered by the big "ODIN" letters
 function nameCells(){
   const o=document.createElement('canvas');o.width=W;o.height=H;const c=o.getContext('2d');
   let size=Math.min(H*.3,W*.3);c.font=`700 ${size}px Silkscreen, monospace`;
   const tw=c.measureText('ODIN').width; if(tw>W*.84){size*=W*.84/tw;c.font=`700 ${size}px Silkscreen, monospace`;}
-  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.fillText('ODIN',W/2,H*.36);
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';
+  // on a phone the name sat so high that the crates resting on it covered the hint above: lower it until they fit
+  const hint=world.querySelector('.whint'), room=(hint?hint.offsetTop+hint.offsetHeight:0)+crateSize(world.clientWidth).h+20; // 20: the 'click me!' tag sticks up
+  const asc=c.measureText('ODIN').actualBoundingBoxAscent||size*.35;
+  c.fillText('ODIN',W/2,Math.min(Math.max(H*.36,room/CELL+asc),H*.6));
   const d=c.getImageData(0,0,W,H).data, cells=[];
   for(let k=0;k<W*H;k++)if(d[k*4+3]>120)cells.push(k);
   return cells;
@@ -500,7 +518,7 @@ let rt; new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(sandboxOp
 // crates
 const crates=P.map(p=>{
   const el=document.createElement('div');el.className='crate';
-  el.innerHTML=`<div class="ci"><span class="cm">click me!</span><div class="bar">${p.id}</div><div class="bd"><b>${p.name}</b><span>${p.year} · ${p.stack.split(',')[0]}</span></div></div>`;
+  el.innerHTML=`<div class="ci"><span class="cm">${TOUCH?'tap':'click'} me!</span><div class="bar">${p.id}</div><div class="bd"><b>${p.name}</b><span>${p.year} · ${p.stack.split(',')[0]}</span></div></div>`;
   el.title=`Open ${p.name}`;
   $('crates').appendChild(el);
   const c={p,el,x:0,y:0,vx:0,vy:0,w:0,h:0,rot:0,drag:false};
@@ -514,13 +532,13 @@ const crates=P.map(p=>{
   return c;
 });
 // size crates so they all fit side by side when there's room
+function crateSize(fw){const w=Math.max(96,Math.min(170,Math.floor((fw-16)/P.length)-10));return {w,h:Math.max(62,Math.round(w*.55))};}
 function sizeCrates(){
-  const fw=world.clientWidth, n=crates.length;
-  const w=Math.max(96,Math.min(170,Math.floor((fw-16)/n)-10)), h=Math.max(62,Math.round(w*.55));
+  const {w,h}=crateSize(world.clientWidth);
   crates.forEach(c=>{c.w=w;c.h=h;c.el.style.width=w+'px';c.el.style.height=h+'px';c.el.classList.toggle('sm',w<140);});
 }
 function dropCrates(){
-  sizeCrates(); const fw=world.clientWidth, n=crates.length;
+  sizeCrates(); dropH=H; const fw=world.clientWidth, n=crates.length;
   crates.forEach((c,i)=>{c.x=Math.min(fw-c.w,Math.max(0,(i+.5)/n*fw-c.w/2));c.y=0;c.vx=(Math.random()-.5)*2;c.vy=i*.8;});
 }
 function clampCrates(){const fw=world.clientWidth,fh=world.clientHeight;crates.forEach(c=>{c.x=Math.min(Math.max(0,c.x),fw-c.w);c.y=Math.min(Math.max(0,c.y),fh-c.h);});}
@@ -858,7 +876,7 @@ requestAnimationFrame(loop);
 
 /* ---------- boot ---------- */
 setChips();
-const startRoute=applyRoute();
+const startRoute=applyRoute(); syncInert();
 const known=startRoute===''||currentPath()===startRoute;
 if(!known){try{history.replaceState(null,'',BASE);}catch(e){}}
 (async()=>{
@@ -871,5 +889,5 @@ if(!known){try{history.replaceState(null,'',BASE);}catch(e){}}
 game dev · simulations · student
 type ${L('help')}, or <span class="hi">✦ ${L('run sandbox')}</span> to open the sandbox.`);
   if(!known)print(`404: ~/${esc(startRoute)}: no such page. try ${L('ls')}`,'err');
-  promptEl.hidden=false; if(!matchMedia('(pointer:coarse)').matches)cmd.focus({preventScroll:true});
+  promptEl.hidden=false; if(termFocus())cmd.focus({preventScroll:true});
 })();
